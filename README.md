@@ -94,7 +94,7 @@ to the output directory and writes `dossier.json` with the vendored
 
 ## Layout
 
-`game/index.html` and `game/style.css` are the page. `game/src/` holds 38
+`game/index.html` and `game/style.css` are the page. `game/src/` holds 44
 modules, one job each:
 
 | Rules (no DOM) | |
@@ -135,7 +135,7 @@ every run. The skiff refuels there and waits, casts off, and lets the
 Lamprey drone from the asteroid field to the north-east come for it. As the
 Magpie comes in, one scan ping jams her and stuns the drone. The skiff
 sits out the ten-second stun back on the dock clamps, casts off again, and
-pings the drone as it stirs, with the storm front on screen. The cover is
+pings twice more as the drone stirs, with the storm front on screen. The cover is
 the game canvas read in that frame. Because the keys are pressed in real
 time, a press can land late: the tool checks the frame (Magpie jammed, drone
 stunned, storm front in view), keeps it only if all three hold, and flies
