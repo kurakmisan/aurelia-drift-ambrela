@@ -3,6 +3,7 @@
 // headless determinism test, so a state the tests prove is a state the player gets.
 import { FLYBY_RANGE, TOAST_SECONDS, UNFILED_SHARE } from './config.js';
 import { stepStormFront } from './storm-front.js';
+import { createRival, stepRival } from './rival.js';
 import { createRandom } from './rng.js';
 import { createSectors } from './sector.js';
 import { createShip, stepShip } from './ship.js';
@@ -47,6 +48,7 @@ export function createGame(seed, stormSeconds, modeId) {
     contracts: { active: [], done: [] },
     upgrades: [],
     recorder: createRecorder(),
+    rival: createRival(sectors),
     hazardZone: null,
     losses: { strikes: 0, belts: 0, squalls: 0, storm: 0 },
     lastFind: null,
@@ -200,6 +202,8 @@ export function stepGame(game, input, dt) {
     setToast(game, result.ok ? result.text : result.error);
   }
 
+  // The Magpie keeps working whether the skiff is flying or docked.
+  stepRival(game, dt);
   if (game.docked) {
     game.ship.vx = 0;
     game.ship.vy = 0;
@@ -239,6 +243,7 @@ export function gameSnapshot(game) {
     timeLeft: Math.round(game.timeLeft * 1000) / 1000,
     distance: Math.round(game.distanceFlown),
     logLen: game.log.length,
+    rival: [game.rival.sector, Math.round(game.rival.x), Math.round(game.rival.y), game.rival.state, game.rival.claims],
     counters: game.counters,
     contracts: [game.contracts.active.map((a) => a.id), game.contracts.done],
     upgrades: game.upgrades,

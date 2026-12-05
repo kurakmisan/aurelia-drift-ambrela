@@ -1,4 +1,4 @@
-// AURELIA DRIFT — the contract board. Sixteen jobs posted across the five
+// AURELIA DRIFT — the contract board. Twenty jobs posted across the seven
 // stations: surveys, ore runs, fly-bys, couriers and refits. A docked ship can
 // hold three at a time. Progress counts only what happens after signing, read
 // from the run's counters, and a finished contract pays the moment it is done.
@@ -21,6 +21,10 @@ export const CONTRACTS = [
   { id: 'signal-chain', at: 'buoy-12', title: 'Signal Chain', text: 'Discover 10 anomalies, anywhere.', reward: 150, goal: { keys: ['find'], need: 10 } },
   { id: 'umbral-survey', at: 'lantern-hold', title: 'Umbral Survey', text: 'Discover 5 anomalies in Umbral Deep.', reward: 160, goal: { keys: ['find@umbral'], need: 5 } },
   { id: 'sable-ore', at: 'lantern-hold', title: 'Deep Ore', text: 'Sell 10 ore at Lantern Hold.', reward: 140, goal: { keys: ['sell@lantern-hold'], need: 10 } },
+  { id: 'verge-survey', at: 'kiln-yard', title: 'Verge Survey', text: 'Discover 5 anomalies in Saffron Verge.', reward: 170, goal: { keys: ['find@saffron'], need: 5 } },
+  { id: 'kiln-ore', at: 'kiln-yard', title: 'Feed the Kilns', text: 'Sell 8 ore at Kiln Yard.', reward: 130, goal: { keys: ['sell@kiln-yard'], need: 8 } },
+  { id: 'lattice-survey', at: 'quiet-anchor', title: 'Lattice Survey', text: 'Discover 5 anomalies in Pale Lattice.', reward: 190, goal: { keys: ['find@lattice'], need: 5 } },
+  { id: 'jam-magpie', at: 'quiet-anchor', title: 'Clip Her Wings', text: 'Jam the Magpie with a scan, twice.', reward: 100, goal: { keys: ['jam'], need: 2 } },
   { id: 'report-home', at: 'lantern-hold', title: 'The Report Home', text: 'Carry the Deep\u2019s report to Port Aurelia: dock there.', reward: 180, goal: { keys: ['dock:port-aurelia'], need: 1 } },
 ];
 

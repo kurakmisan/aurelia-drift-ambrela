@@ -4,6 +4,7 @@
 // flight recorder's route on top (the C-key drift chart and the mission
 // summary's route replay).
 import { drawStormOnChart } from './render-storm.js';
+import { drawRivalOnChart } from './render-rival.js';
 import { routeLegs } from './flight-recorder.js';
 import { AMBER, CYAN, FONT, GREEN, INK, MUTED, RED, panel } from './render-kit.js';
 
@@ -57,10 +58,10 @@ export function drawSectorChart(ctx, rect, game, index, opts) {
     ctx.textAlign = 'left';
     ctx.fillStyle = sector.visited || opts.reveal ? sector.tint : MUTED;
     ctx.font = `600 10px ${FONT}`;
-    ctx.fillText(sector.name.toUpperCase(), rect.x + 8, rect.y + 15);
+    ctx.fillText(sector.name.toUpperCase(), rect.x + 8, rect.y + 15, rect.w - 62);
     ctx.textAlign = 'right';
     ctx.fillStyle = found > 0 ? AMBER : MUTED;
-    ctx.fillText(sector.visited || opts.reveal ? `${found}/${sector.anomalies.length} FOUND` : 'UNCHARTED', rect.x + rect.w - 8, rect.y + 15);
+    ctx.fillText(sector.visited || opts.reveal ? (rect.w >= 200 ? `${found}/${sector.anomalies.length} FOUND` : `${found}/${sector.anomalies.length}`) : 'UNCHARTED', rect.x + rect.w - 8, rect.y + 15);
   }
   if (!sector.visited && !opts.reveal) {
     ctx.textAlign = 'center';
@@ -123,6 +124,7 @@ export function drawSectorChart(ctx, rect, game, index, opts) {
       ctx.fillText('?', p.x, p.y + 4);
     }
   }
+  drawRivalOnChart(ctx, game, sector, toMap);
   if (!opts.hideStorm) drawStormOnChart(ctx, game, sector, toMap);
   if (opts.route) drawRoute(ctx, game, index, toMap, opts.upTo ?? Infinity);
   if (opts.viewBox) {

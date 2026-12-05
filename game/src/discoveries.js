@@ -20,7 +20,7 @@ export function nearestHiddenAnomaly(sector, from) {
   let best = null;
   let bestDist = Infinity;
   for (const anomaly of sector.anomalies) {
-    if (anomaly.discovered || anomaly.hinted) continue;
+    if (anomaly.discovered || anomaly.claimed || anomaly.hinted) continue;
     const dist = Math.hypot(anomaly.x - from.x, anomaly.y - from.y);
     if (dist < bestDist) {
       bestDist = dist;

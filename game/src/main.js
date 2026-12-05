@@ -3,6 +3,7 @@
 // there. The game moves between four screens: title, play, paused and the
 // mission summary. ?seed=N fixes the sector; ?storm=N shortens the mission
 // (a testing option — the storm still ends the run when it arrives).
+import { TOTAL_ANOMALIES } from './sector-charts.js';
 import { BEST_KEY, DEFAULT_SEED, MEDALS_KEY, STEP, TOAST_SECONDS } from './config.js';
 import { createGame, stepGame } from './simulation.js';
 import { createDebugHandle } from './debug-handle.js';
@@ -79,7 +80,7 @@ function announce(message) {
 
 // Events worth reading aloud: the screen-reader line gets the same news the
 // Captain's Log does — finds, trades, docking, hull strikes and storm warnings.
-const SPOKEN_EVENTS = ['discovered:', 'sold', 'refuel', 'repair', 'docked', 'undock', 'relay-hint', 'collision:', 'storm-warning', 'fuel-empty', 'jump', 'upgrade', 'contract-signed', 'contract-done:', 'hazard:'];
+const SPOKEN_EVENTS = ['discovered:', 'sold', 'refuel', 'repair', 'docked', 'undock', 'relay-hint', 'collision:', 'storm-warning', 'fuel-empty', 'jump', 'upgrade', 'contract-signed', 'contract-done:', 'hazard:', 'rival-claim', 'rival-jammed'];
 
 function announceEvent(event) {
   if (!SPOKEN_EVENTS.some((prefix) => event.startsWith(prefix))) return;
@@ -98,7 +99,7 @@ function startGame() {
   ui.chart = false;
   clearPending();
   audio.ensure();
-  announce(`${findMode(ui.mode).name}. Scan, mine, trade, sign contracts and jump between three sectors.`);
+  announce(`${findMode(ui.mode).name}. Scan, mine, trade, sign contracts and jump between five sectors, ahead of the Magpie.`);
 }
 
 function endGame() {
@@ -119,7 +120,7 @@ function endGame() {
     ui.medals = [...ui.medals, ...fresh];
     saveMedals(ui.medals);
   }
-  announce(`Run over. ${game.banked} credits banked, ${game.discoveries} of 24 discoveries, ${game.contracts.done.length} contracts, ${ui.runMedals.length} medals. Best ${best}.`);
+  announce(`Run over. ${game.banked} credits banked, ${game.discoveries} of ${TOTAL_ANOMALIES} discoveries, ${game.contracts.done.length} contracts, ${ui.runMedals.length} medals. Best ${best}.`);
 }
 
 function hitButton(x, y) {

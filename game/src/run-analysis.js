@@ -23,7 +23,7 @@ function endLine(game) {
 function sectorLines(game) {
   const lines = [];
   for (const sector of game.sectors) {
-    const hidden = sector.anomalies.filter((a) => !a.discovered).length;
+    const hidden = sector.anomalies.filter((a) => !a.discovered && !a.claimed).length;
     if (!sector.visited) lines.push({ tone: 'warn', text: `${sector.name} never entered: 8 anomalies and its contract board untouched. Take a jump gate.` });
     else if (hidden > 0) lines.push({ tone: 'info', text: `${sector.name}: ${hidden} of 8 anomalies still hidden. Relay stations and beacons mark the next one.` });
     else lines.push({ tone: 'good', text: `${sector.name}: fully surveyed, 8 of 8.` });
@@ -54,7 +54,13 @@ function workLines(game) {
   return lines;
 }
 
+function rivalDebrief(game) {
+  const { claims, jams } = game.rival;
+  if (game.discoveries > claims) return { tone: 'good', text: `You out-surveyed the Magpie ${game.discoveries} finds to ${claims}, jamming her ${jams === 1 ? 'once' : `${jams} times`}.` };
+  return { tone: 'warn', text: `The Magpie claimed ${claims} signals to your ${game.discoveries}. A scan ping that reaches her jams her for 15 s.` };
+}
+
 /** The debrief of a finished run: [{ tone: 'good' | 'info' | 'warn' | 'bad', text }]. */
 export function analyseRun(game) {
-  return [endLine(game), ...lossLines(game), ...sectorLines(game), ...workLines(game)];
+  return [endLine(game), rivalDebrief(game), ...lossLines(game), ...sectorLines(game), ...workLines(game)];
 }

@@ -1,8 +1,10 @@
-// AURELIA DRIFT — the charts. Pure data for the three sectors of the drift:
+// AURELIA DRIFT — the charts. Pure data for the first three sectors of the drift
+// (the two outer ones are in sector-charts-outer.js):
 // each one's star, planets and moons, stations, hidden anomalies, asteroid
 // clusters, radiation belts, ion squalls and jump gates. sector.js turns one
 // chart plus a seed into a live sector; nothing here runs.
 import { ORE_PRICE, ORE_PRICE_FAR } from './config.js';
+import { PALE_LATTICE, SAFFRON_VERGE } from './sector-charts-outer.js';
 
 const VERMILION_REACH = {
   id: 'vermilion', name: 'Vermilion Reach', tint: '#ff7a3c',
@@ -87,6 +89,7 @@ const COBALT_SHOALS = {
   gates: [
     { id: 'gate-c-v', to: 'vermilion', x: 420, y: 3300 },
     { id: 'gate-c-u', to: 'umbral', x: 4900, y: 3300 },
+    { id: 'gate-c-s', to: 'saffron', x: 4900, y: 420 },
   ],
 };
 
@@ -131,10 +134,12 @@ const UMBRAL_DEEP = {
   gates: [
     { id: 'gate-u-v', to: 'vermilion', x: 4900, y: 420 },
     { id: 'gate-u-c', to: 'cobalt', x: 420, y: 420 },
+    { id: 'gate-u-l', to: 'lattice', x: 420, y: 3300 },
   ],
 };
 
-export const SECTOR_CHARTS = [VERMILION_REACH, COBALT_SHOALS, UMBRAL_DEEP];
+export const SECTOR_CHARTS = [VERMILION_REACH, COBALT_SHOALS, UMBRAL_DEEP, SAFFRON_VERGE, PALE_LATTICE];
+export const TOTAL_ANOMALIES = SECTOR_CHARTS.reduce((n, chart) => n + chart.anomalies.length, 0);
 
 /** Totals the title screen, the README and the tests quote, counted from the data. */
 export function chartTotals() {

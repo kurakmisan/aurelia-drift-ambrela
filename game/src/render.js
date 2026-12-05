@@ -14,6 +14,7 @@ import { drawRefitBoard } from './render-refit.js';
 import { drawChartScreen, drawPaused, drawTitle, titleButtons } from './render-screens.js';
 import { drawSkiff } from './render-skiff.js';
 import { drawStormWall } from './render-storm.js';
+import { drawRival } from './render-rival.js';
 import { drawSummary } from './render-summary.js';
 
 export const SCREEN_TITLE = 'title';
@@ -754,6 +755,7 @@ export function createRenderer(canvas) {
     drawAsteroids(game, time);
     drawAnomalies(game, time);
     drawSqualls(game, time);
+    drawRival(ctx, game, time, toScreen);
     drawStormWall(ctx, { w: viewW, h: viewH }, game, time, toScreen);
     drawScanPing(game);
     drawShip(game, time);

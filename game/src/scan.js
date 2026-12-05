@@ -1,6 +1,7 @@
 // AURELIA DRIFT — the scan ping. One ping expands from the ship; when its ring
 // crosses a hidden anomaly the anomaly is found, logged and paid. A ping costs a
 // little fuel and needs its cooldown, so scanning is a decision, not a reflex.
+import { jamRival, rivalHere } from './rival.js';
 import { SCAN_FUEL_COST, SCAN_SPEED } from './config.js';
 import { recordDiscovery } from './discoveries.js';
 
@@ -29,9 +30,13 @@ export function stepScan(game, dt) {
   if (!ping) return;
   ping.r += SCAN_SPEED * dt;
   for (const anomaly of game.sector.anomalies) {
-    if (anomaly.discovered) continue;
+    if (anomaly.discovered || anomaly.claimed) continue;
     const dist = Math.hypot(anomaly.x - ping.x, anomaly.y - ping.y);
     if (dist <= ping.r + anomaly.radius) recordDiscovery(game, anomaly);
+  }
+  if (!ping.jammed && rivalHere(game) && Math.hypot(game.rival.x - ping.x, game.rival.y - ping.y) <= ping.r) {
+    ping.jammed = true;
+    jamRival(game);
   }
   if (ping.r >= game.ship.stats.scanRadius) scan.ping = null;
 }

@@ -4,7 +4,9 @@
 // Captain's Log. Bottom right: the SCAN and action buttons. Over the scene: the
 // toast, the context hint and the banner a discovery raises.
 import { formatLogTime } from './captain-log.js';
-import { contractProgress, findContract } from './contracts.js';
+import { CONTRACTS, contractProgress, findContract } from './contracts.js';
+import { TOTAL_ANOMALIES } from './sector-charts.js';
+import { rivalLine } from './render-rival.js';
 import { nearestGate } from './jump-gates.js';
 import { nearestMineable, nearestStation } from './mining.js';
 import { drawSectorChart } from './render-chart.js';
@@ -26,7 +28,7 @@ function logRect(view) {
 export function hudPanelRects(view) {
   const wide = view.w >= 900;
   return [
-    { x: 16, y: 14, w: 302, h: 256 },
+    { x: 16, y: 14, w: 302, h: 274 },
     wide ? { x: view.w - 252, y: 14, w: 236, h: 320 } : { x: view.w - 166, y: 14, w: 150, h: 122 },
     logRect(view),
   ];
@@ -146,7 +148,7 @@ function drawNavPanel(ctx, game) {
   const station = nearest(game.sector.stations);
   const gate = nearest(game.sector.gates);
   const zone = game.hazardZone;
-  panel(ctx, 16, 160, 302, 110, zone || insideStorm(game) ? 'rgba(255, 90, 90, 0.6)' : undefined);
+  panel(ctx, 16, 160, 302, 128, zone || insideStorm(game) ? 'rgba(255, 90, 90, 0.6)' : undefined);
   ctx.textAlign = 'left';
   ctx.font = `600 10px ${FONT}`;
   ctx.fillStyle = CYAN;
@@ -158,6 +160,7 @@ function drawNavPanel(ctx, game) {
   const rows = [
     ['STATION', `${station.body.name} · ${Math.round(station.dist / 100)} km ${compass(station.body)}`, CYAN],
     ['GATE', `to ${game.sectors.find((s) => s.id === gate.body.to).name} · ${Math.round(gate.dist / 100)} km ${compass(gate.body)}`, GREEN],
+    ['RIVAL', rivalLine(game), '#ff5ac8'],
     ['STORM', stormLine(game), insideStorm(game) ? RED : AMBER],
     ['HAZARD', zone ? (zone.startsWith('squall') ? 'ION SQUALL — FUEL BLEEDING' : 'RADIATION — HULL BURNING') : ship.onReserve ? 'RESERVE THRUSTERS ONLY' : 'clear', zone || ship.onReserve ? RED : MUTED],
   ];
@@ -176,7 +179,7 @@ function drawStormClock(ctx, view, game) {
   const urgent = !endless && shown <= 60;
   const fitsBeside = view.w >= 800;
   const x = fitsBeside ? Math.max(view.w / 2 - 115, 326) : 16;
-  const y = fitsBeside ? 14 : 236;
+  const y = fitsBeside ? 14 : 296;
   panel(ctx, x, y, 230, 54, urgent ? 'rgba(255, 90, 90, 0.6)' : undefined);
   ctx.textAlign = 'center';
   ctx.fillStyle = urgent ? RED : MUTED;
@@ -196,7 +199,7 @@ function drawContracts(ctx, view, game, top) {
   ctx.textAlign = 'left';
   ctx.fillStyle = CYAN;
   ctx.font = `600 10px ${FONT}`;
-  ctx.fillText(`CONTRACTS ${game.contracts.done.length}/16 DONE`, x + 10, top + 17);
+  ctx.fillText(`CONTRACTS ${game.contracts.done.length}/${CONTRACTS.length} DONE`, x + 10, top + 17);
   ctx.font = `11px ${FONT}`;
   if (active.length === 0) {
     ctx.fillStyle = MUTED;
@@ -227,7 +230,7 @@ function drawLogPanel(ctx, view, game) {
   ctx.textAlign = 'right';
   ctx.fillStyle = game.discoveries > 0 ? AMBER : MUTED;
   ctx.font = `600 11px ${FONT}`;
-  ctx.fillText(`${game.discoveries}/24 DISCOVERIES`, x + w - 12, y + 24);
+  ctx.fillText(`${game.discoveries}/${TOTAL_ANOMALIES} DISCOVERIES`, x + w - 12, y + 24);
   ctx.textAlign = 'left';
   ctx.font = `12px ${FONT}`;
   drawLogRows(ctx, layoutLog(ctx, game.log, w - 72, lines), x + 12, y + 48, 18);
@@ -249,7 +252,7 @@ function drawFindBanner(ctx, view, game) {
   const fade = Math.min(1, (FIND_BANNER_SECONDS - (game.elapsed - find.at)) / 0.6);
   const w = Math.min(560, view.w - 32);
   const x = view.w / 2 - w / 2;
-  const y = view.w >= NARROW_WIDTH ? Math.max(120, view.h * 0.2) : 340;
+  const y = view.w >= NARROW_WIDTH ? Math.max(120, view.h * 0.2) : 392;
   ctx.globalAlpha = fade;
   panel(ctx, x, y, w, 64, AMBER, 'rgba(30, 20, 4, 0.9)');
   ctx.textAlign = 'center';
@@ -267,7 +270,7 @@ function drawToast(ctx, view, game) {
   ctx.font = `600 13px ${FONT}`;
   const line = wrapText(ctx, game.toast.text, Math.min(680, view.w - 60))[0];
   const w = ctx.measureText(line).width + 28;
-  const top = view.w >= NARROW_WIDTH ? 78 : 296;
+  const top = view.w >= NARROW_WIDTH ? 78 : 356;
   panel(ctx, view.w / 2 - w / 2, top, w, 32, 'rgba(255, 195, 87, 0.55)');
   ctx.fillStyle = AMBER;
   ctx.textAlign = 'center';
@@ -280,7 +283,8 @@ export function drawHud(ctx, view, game, ui, viewBox) {
   drawStormClock(ctx, view, game);
   const wide = view.w >= 900;
   const map = wide ? { x: view.w - 252, y: 14, w: 236, h: 178 } : { x: view.w - 166, y: 14, w: 150, h: 122 };
-  drawSectorChart(ctx, map, game, game.sectors.indexOf(game.sector), { title: true, viewBox });
+  // Docked, the dock panel takes the right side: the minimap and contracts step aside.
+  if (!game.docked || !wide) drawSectorChart(ctx, map, game, game.sectors.indexOf(game.sector), { title: true, viewBox });
   drawNavPanel(ctx, game);
   drawToast(ctx, view, game);
   if (game.docked) return;
@@ -299,7 +303,7 @@ export function drawHud(ctx, view, game, ui, viewBox) {
     ctx.font = `11px ${FONT}`;
     ctx.fillText('WASD thrust · SPACE scan · E dock/mine/jump · C chart · P pause', view.w - 16, view.h - 74);
   }
-  drawFindBanner(ctx, view, game);
+  if (!ui.chart) drawFindBanner(ctx, view, game);
   const hint = contextHint(game);
   if (hint) {
     ctx.font = `600 14px ${FONT}`;

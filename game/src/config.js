@@ -56,5 +56,12 @@ export const STORM_FRONT_LEAD = 1.6;
 export const STORM_FRONT_HULL_DRAIN = 4;
 // A run that ends without a filed log keeps this share of its credits.
 export const UNFILED_SHARE = 0.5;
+// The rival salvager.
+export const RIVAL_SPEED = 95;
+export const RIVAL_CLAIM_SECONDS = 10;
+export const RIVAL_DOCK_SECONDS = 12;
+export const RIVAL_HAUL_AT = 2;
+export const RIVAL_JAM_SECONDS = 15;
+export const RIVAL_STORM_MARGIN = 500;
 export const RECORDER_INTERVAL = 0.5;
 export const RECORDER_MAX_SAMPLES = 4000;

@@ -48,6 +48,7 @@ export function createDebugHandle(source) {
         discoveries: game.discoveries,
         timeLeft: game.timeLeft,
         banked: game.banked,
+        rival: { ...game.rival, target: null, sectorId: game.sectors[game.rival.sector].id },
         stormFrontX: stormFrontX(game),
         elapsed: game.elapsed,
         docked: game.docked ? game.docked.name : null,

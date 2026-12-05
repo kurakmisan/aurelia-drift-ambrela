@@ -1,10 +1,11 @@
 // AURELIA DRIFT — the mission summary. One screen that answers "how did the run
-// go and why": the banked numbers, the ten medals, a credits-over-time graph
+// go and why": the banked numbers, the twelve medals, a credits-over-time graph
 // drawn from the flight recorder, the debrief from run-analysis.js, the route
 // replayed across the three sector charts, and the Captain's Log.
 import { formatLogTime } from './captain-log.js';
 import { CONTRACTS } from './contracts.js';
 import { MEDALS } from './medals.js';
+import { TOTAL_ANOMALIES } from './sector-charts.js';
 import { findMode } from './modes.js';
 import { drawDriftChart } from './render-chart.js';
 import { drawLogRows, layoutLog } from './render-hud.js';
@@ -31,11 +32,11 @@ function summaryStats(game, ui) {
   return [
     ['CREDITS BANKED', `${game.banked.toLocaleString('en-US')} cr`],
     ['PURSE AT THE END', purseNote(game)],
-    ['DISCOVERIES', `${game.discoveries} / 24`],
+    ['DISCOVERIES', `${game.discoveries} / ${TOTAL_ANOMALIES}  ·  Magpie ${game.rival.claims}`],
     ['CONTRACTS DONE', `${game.contracts.done.length} / ${CONTRACTS.length}`],
     ['UPGRADES FITTED', `${game.upgrades.length} / ${UPGRADES.length}`],
     ['ORE SOLD', `${game.oreSold} units`],
-    ['SECTORS SEEN · JUMPS', `${game.sectors.filter((s) => s.visited).length} / 3 · ${game.jumps}`],
+    ['SECTORS SEEN · JUMPS', `${game.sectors.filter((s) => s.visited).length} / ${game.sectors.length} · ${game.jumps}`],
     ['DISTANCE · TIME', `${Math.round(game.distanceFlown / 100)} km · ${formatLogTime(game.elapsed)}`],
     [`BEST ${findMode(game.mode).name}`, findMode(game.mode).scored ? `${ui.best.toLocaleString('en-US')} cr` : 'not scored'],
   ];
@@ -63,7 +64,7 @@ function drawStats(ctx, x, y, w, stats) {
 }
 
 function drawMedals(ctx, x, y, w, earned) {
-  const cols = w >= 420 ? 2 : 1;
+  const cols = w >= 360 ? 2 : 1;
   const chipW = (w - (cols - 1) * 8) / cols;
   MEDALS.forEach((medal, i) => {
     const cx = x + (i % cols) * (chipW + 8);
@@ -187,7 +188,7 @@ export function drawSummary(ctx, view, game, ui) {
     drawCreditGraph(ctx, { x: rx, y: top + 4, w: rw, h: graphH }, game, upTo);
     let dy = top + graphH + 24;
     if (replayBeside) {
-      heading(ctx, 'FLIGHT RECORDER — ROUTE REPLAY ACROSS 3 SECTORS', rx, dy);
+      heading(ctx, 'FLIGHT RECORDER — ROUTE REPLAY ACROSS 5 SECTORS', rx, dy);
       drawDriftChart(ctx, { x: rx, y: dy + 8, w: rw, h: 124 }, game, { upTo, hideShip: true, hideStorm: true });
       dy += 154;
     }
@@ -209,7 +210,7 @@ export function drawSummary(ctx, view, game, ui) {
 
   const logTop = ry + 34;
   const maxLines = Math.floor((footer - logTop) / 16) + 1;
-  if (maxLines >= 1) {
+  if (maxLines >= 3) {
     ctx.font = `12px ${FONT}`;
     const rows = layoutLog(ctx, game.log, inner - 52, maxLines);
     const shown = rows.length === game.log.length ? 'EVERY ENTRY' : `LAST ${rows.length} OF ${game.log.length} ENTRIES`;

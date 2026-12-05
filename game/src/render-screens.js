@@ -44,7 +44,7 @@ export function drawTitle(ctx, view, game, ui, drawPlanet) {
   }
   ctx.globalAlpha = 1;
   const kestrel = game.sector.planets.find((p) => p.id === 'kestrel');
-  if (kestrel && view.w >= 900) drawPlanet(kestrel, view.w - 90, 96);
+  if (kestrel && view.w >= 900) drawPlanet(kestrel, view.w - 30, 20);
   ctx.save();
   ctx.translate(((time * 46 + 300) % (view.w + 260)) - 130, 352 + Math.sin(time * 0.8) * 8);
   ctx.rotate(0.06);
@@ -58,7 +58,7 @@ export function drawTitle(ctx, view, game, ui, drawPlanet) {
   ctx.textAlign = 'center';
   ctx.fillStyle = VERMILION;
   ctx.font = `600 13px ${FONT}`;
-  ctx.fillText('A   S A L V A G E   R U N   A C R O S S   T H R E E   S E C T O R S', mid, 112);
+  ctx.fillText('A   S A L V A G E   R U N   A C R O S S   F I V E   S E C T O R S', mid, 112);
   ctx.fillStyle = INK;
   ctx.font = `700 ${view.w >= 700 ? 62 : 38}px ${FONT}`;
   ctx.fillText('AURELIA DRIFT', mid, 180);
@@ -66,7 +66,7 @@ export function drawTitle(ctx, view, game, ui, drawPlanet) {
   ctx.fillRect(mid - 130, 198, 260, 2);
   ctx.fillStyle = MUTED;
   ctx.font = `15px ${FONT}`;
-  ctx.fillText('Scan, mine, trade, sign contracts, refit and jump — and stay west of the storm front.', mid, 232);
+  ctx.fillText('Out-survey the rival Magpie across five sectors — and stay west of the storm front.', mid, 232);
   ctx.fillStyle = AMBER;
   ctx.font = `600 12px ${FONT}`;
   ctx.fillText(depthLine(), mid, 258);
@@ -102,7 +102,7 @@ export function drawTitle(ctx, view, game, ui, drawPlanet) {
     const cw = Math.min(900, view.w - 64);
     ctx.fillStyle = CYAN;
     ctx.font = `600 11px ${FONT}`;
-    ctx.fillText('THE DRIFT — THREE SECTORS LINKED BY SIX JUMP GATES', mid, chartTop - 8);
+    ctx.fillText('THE DRIFT — FIVE SECTORS LINKED BY TWELVE JUMP GATES', mid, chartTop - 8);
     drawDriftChart(ctx, { x: mid - cw / 2, y: chartTop, w: cw, h: Math.min(180, view.h - chartTop - 40) }, game, { hideShip: true, reveal: true, hideStorm: true });
   }
   ctx.textAlign = 'center';

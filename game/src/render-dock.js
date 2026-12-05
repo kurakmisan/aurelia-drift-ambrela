@@ -16,7 +16,7 @@ export function dockLayout(view, game, tab) {
   const rowH = clamp(Math.floor((view.h - 16 - HEAD - FOOT) / Math.max(rows.length, 4)), 26, 42);
   const h = HEAD + Math.max(rows.length, 4) * rowH + FOOT;
   const x = view.w >= 900 ? view.w - w - 16 : view.w / 2 - w / 2;
-  const y = clamp(200, 8, Math.max(8, view.h - h - 8));
+  const y = clamp(14, 8, Math.max(8, view.h - h - 8));
   const tabGap = 6;
   const tabW = (w - 32 - tabGap * (DOCK_TABS.length - 1)) / DOCK_TABS.length;
   return {
