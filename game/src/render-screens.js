@@ -2,7 +2,7 @@
 // and the C-key drift chart. The mission summary has its own file.
 import { CONTRACTS } from './contracts.js';
 import { MEDALS } from './medals.js';
-import { MODES } from './modes.js';
+import { MODES, findMode } from './modes.js';
 import { drawSkiff } from './render-skiff.js';
 import { drawChartLegend, drawDriftChart } from './render-chart.js';
 import { AMBER, CYAN, FONT, INK, MUTED, VERMILION, panel } from './render-kit.js';
@@ -31,7 +31,9 @@ export function drawTitle(ctx, view, game, ui, drawPlanet) {
   const time = ui.time;
   ctx.fillStyle = '#04060f';
   ctx.fillRect(0, 0, view.w, view.h);
-  for (const star of game.sector.starfield) {
+  // Every fourth star only: the title has text to read.
+  for (let i = 0; i < game.sector.starfield.length; i += 4) {
+    const star = game.sector.starfield[i];
     const sx = (star.x * 0.24 + time * 6) % (view.w + 40) - 20;
     const sy = (star.y * 0.24) % view.h;
     ctx.globalAlpha = 0.4 + 0.4 * Math.sin(time * 1.7 + star.phase);
@@ -64,14 +66,14 @@ export function drawTitle(ctx, view, game, ui, drawPlanet) {
   ctx.fillRect(mid - 130, 198, 260, 2);
   ctx.fillStyle = MUTED;
   ctx.font = `15px ${FONT}`;
-  ctx.fillText('Fly the skiff. Scan the dark. Mine, trade, sign contracts, refit, jump.', mid, 232);
+  ctx.fillText('Scan, mine, trade, sign contracts, refit and jump — and stay west of the storm front.', mid, 232);
   ctx.fillStyle = AMBER;
   ctx.font = `600 12px ${FONT}`;
   ctx.fillText(depthLine(), mid, 258);
   ctx.fillStyle = INK;
   ctx.font = `600 13px ${FONT}`;
   ctx.fillText('WASD / ARROWS thrust  ·  SPACE scan  ·  E dock, mine, jump  ·  C chart  ·  P pause  ·  M mute', mid, 306);
-  ctx.fillText('Docked: TAB switches TRADE / CONTRACTS / YARD, number keys pick a row. Mouse: hold to steer.', mid, 330);
+  ctx.fillText('Docked: TAB switches TRADE / CONTRACTS / YARD / LAB, number keys pick a row. Mouse: hold to steer.', mid, 330);
   ctx.fillStyle = MUTED;
   ctx.font = `600 12px ${FONT}`;
   ctx.fillText('CHOOSE A FLIGHT — keys 1 / 2 / 3 or click', mid, titleButtons(view)['mode:storm'].y - 12);
@@ -89,19 +91,19 @@ export function drawTitle(ctx, view, game, ui, drawPlanet) {
   });
   const below = buttons['mode:storm'].y + 62;
   const blink = Math.sin(time * 3.2) > -0.2;
-  ctx.fillStyle = blink ? AMBER : 'rgba(255, 195, 87, 0.35)';
+  ctx.fillStyle = blink ? AMBER : 'rgba(255, 195, 87, 0.7)';
   ctx.font = `700 18px ${FONT}`;
   ctx.fillText('PRESS SPACE OR ENTER TO LAUNCH', mid, below + 42);
   ctx.fillStyle = MUTED;
   ctx.font = `13px ${FONT}`;
-  ctx.fillText(`Best run ${ui.best.toLocaleString('en-US')} cr   ·   Medals ${ui.medals.length}/${MEDALS.length}`, mid, below + 68);
+  ctx.fillText(`Best ${findMode(ui.mode).name} ${ui.best.toLocaleString('en-US')} cr   ·   Medals ${ui.medals.length}/${MEDALS.length}`, mid, below + 68);
   const chartTop = below + 104;
   if (view.h - chartTop >= 150 && view.w >= 700) {
     const cw = Math.min(900, view.w - 64);
     ctx.fillStyle = CYAN;
     ctx.font = `600 11px ${FONT}`;
-    ctx.fillText('THE DRIFT — ONE CHARTED SECTOR, TWO BEYOND THE JUMP GATES', mid, chartTop - 8);
-    drawDriftChart(ctx, { x: mid - cw / 2, y: chartTop, w: cw, h: Math.min(180, view.h - chartTop - 40) }, game, { hideShip: true });
+    ctx.fillText('THE DRIFT — THREE SECTORS LINKED BY SIX JUMP GATES', mid, chartTop - 8);
+    drawDriftChart(ctx, { x: mid - cw / 2, y: chartTop, w: cw, h: Math.min(180, view.h - chartTop - 40) }, game, { hideShip: true, reveal: true, hideStorm: true });
   }
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(138, 160, 184, 0.7)';

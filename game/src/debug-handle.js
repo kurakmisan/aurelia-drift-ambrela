@@ -2,6 +2,7 @@
 // page is opened with ?debug=1. It is read-only: a play-test or screenshot
 // driver reads live state through it and then steers with real key presses and
 // clicks, so nothing here can set a score, move the ship or reveal a find.
+import { stormFrontX } from './storm-front.js';
 import { dockRows } from './dock-menu.js';
 import { gameSnapshot } from './simulation.js';
 
@@ -46,6 +47,8 @@ export function createDebugHandle(source) {
         oreSold: game.oreSold,
         discoveries: game.discoveries,
         timeLeft: game.timeLeft,
+        banked: game.banked,
+        stormFrontX: stormFrontX(game),
         elapsed: game.elapsed,
         docked: game.docked ? game.docked.name : null,
         mining: game.mining ? { ...game.mining } : null,

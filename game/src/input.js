@@ -128,9 +128,6 @@ export function createInput(canvas, hitButton) {
       }
       return { x: 0, y: 0 };
     },
-    pointerPos() {
-      return { x: pointer.x, y: pointer.y, down: pointer.down };
-    },
     takeActions() {
       const taken = actions;
       actions = 0;

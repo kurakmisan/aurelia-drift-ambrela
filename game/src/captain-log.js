@@ -2,13 +2,12 @@
 // produces is one dated entry here. The HUD shows the newest entries that fit
 // its panel whole; the mission summary shows as many as its panel holds and
 // says how many that is.
-export function createLog() {
-  return [];
-}
+// Long enough to hold every find, trade and warning of a full Long Haul.
+const LOG_LIMIT = 400;
 
 export function addLog(log, elapsed, text, kind) {
   log.push({ t: elapsed, text, kind: kind ?? 'info' });
-  if (log.length > 40) log.shift();
+  if (log.length > LOG_LIMIT) log.shift();
 }
 
 export function formatLogTime(seconds) {

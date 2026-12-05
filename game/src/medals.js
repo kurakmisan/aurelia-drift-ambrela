@@ -6,7 +6,7 @@ export const MEDALS = [
   { id: 'hunter', name: 'Signal Hunter', text: 'Find 12 anomalies', test: (g) => g.discoveries >= 12 },
   { id: 'complete', name: 'Nothing Hidden', text: 'Find all 24 anomalies', test: (g) => g.discoveries >= 24 },
   { id: 'prospector', name: 'Prospector', text: 'Sell 30 ore', test: (g) => g.oreSold >= 30 },
-  { id: 'tycoon', name: 'Tycoon', text: 'Bank 1,000 credits', test: (g) => g.credits >= 1000 },
+  { id: 'tycoon', name: 'Tycoon', text: 'Bank 1,000 credits', test: (g) => g.banked >= 1000 },
   { id: 'contractor', name: 'Contractor', text: 'Finish 6 contracts', test: (g) => g.contracts.done.length >= 6 },
   { id: 'refit', name: 'Yard Favourite', text: 'Fit 5 upgrades', test: (g) => g.upgrades.length >= 5 },
   { id: 'deep', name: 'Deep Diver', text: 'Dock at Lantern Hold', test: (g) => (g.counters['dock:lantern-hold'] ?? 0) > 0 },

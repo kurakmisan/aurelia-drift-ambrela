@@ -127,13 +127,18 @@ export function repairCost(ship) {
   return Math.ceil((ship.stats.hullMax - ship.hull) / REPAIR_UNIT_HULL) * REPAIR_UNIT_COST;
 }
 
+/** Credits for selling the whole hold at `station`. */
+export function orePayout(ship, station) {
+  return Math.round(ship.ore * station.orePrice * ship.stats.oreBonus);
+}
+
 /** One dock trade. Returns { ok: true, text } or { ok: false, error }. */
 export function tryDockAction(game, action) {
   const station = game.docked;
   if (!station) return { ok: false, error: 'Not docked — fly to a station and press E.' };
   if (action === 'sell') {
     if (game.ship.ore <= 0) return { ok: false, error: 'No ore to sell — mine a planet or asteroid first.' };
-    const earned = game.ship.ore * station.orePrice;
+    const earned = orePayout(game.ship, station);
     game.credits += earned;
     game.oreSold += game.ship.ore;
     bump(game, 'sell', game.ship.ore);

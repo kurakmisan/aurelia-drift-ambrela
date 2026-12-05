@@ -1,18 +1,25 @@
-// AURELIA DRIFT — what a docked ship can do. The dock panel has three tabs:
+// AURELIA DRIFT — what a docked ship can do. The dock panel has four tabs:
 // TRADE (sell, refuel, repair, file the log), CONTRACTS (the station's board
-// and the jobs already signed) and YARD (the eight upgrades). This file turns
+// and the jobs already signed), YARD and LAB (eight upgrades each). This file turns
 // the game state into the rows of the open tab; the renderer draws them and
 // the main loop sends a chosen row's action to the simulation.
-import { contractProgress, contractsOffered, findContract } from './contracts.js';
+import { contractProgress, contractSlots, contractsOffered, findContract } from './contracts.js';
 import { EMERGENCY_FUEL } from './config.js';
-import { refuelCost, repairCost } from './mining.js';
-import { UPGRADES } from './upgrades.js';
+import { findMode } from './modes.js';
+import { orePayout, refuelCost, repairCost } from './mining.js';
+import { upgradesInBay } from './upgrades.js';
 
 export const DOCK_TABS = [
   { id: 'trade', name: 'TRADE' },
   { id: 'contracts', name: 'CONTRACTS' },
   { id: 'yard', name: 'YARD' },
+  { id: 'lab', name: 'LAB' },
 ];
+
+function fileDetail(game) {
+  const bonus = findMode(game.mode).filedBonus;
+  return bonus > 0 ? `bank ${Math.round(game.credits * (1 + bonus))} cr` : `bank ${game.credits} cr`;
+}
 
 function tradeRows(game) {
   const ship = game.ship;
@@ -21,7 +28,7 @@ function tradeRows(game) {
   const hull = repairCost(ship);
   const ration = game.credits < fuel && ship.fuel < EMERGENCY_FUEL;
   const rows = [
-    { label: `SELL ${ship.ore} ORE`, detail: `+${ship.ore * station.orePrice} cr`, action: 'sell', enabled: ship.ore > 0 },
+    { label: `SELL ${ship.ore} ORE`, detail: `+${orePayout(ship, station)} cr`, action: 'sell', enabled: ship.ore > 0 },
     {
       label: 'REFUEL',
       detail: ration ? 'free ration' : `${fuel} cr`,
@@ -31,14 +38,14 @@ function tradeRows(game) {
     { label: 'REPAIR HULL', detail: `${hull} cr`, action: 'repair', enabled: ship.hull < ship.stats.hullMax && game.credits >= hull },
   ];
   if (station.id === 'port-aurelia') {
-    rows.push({ label: 'FILE THE LOG', detail: 'end run, bank it', action: 'file', enabled: true });
+    rows.push({ label: 'FILE THE LOG', detail: fileDetail(game), action: 'file', enabled: true });
   }
   return rows;
 }
 
 function contractRows(game) {
   const rows = [];
-  const full = game.contracts.active.length >= 3;
+  const full = game.contracts.active.length >= contractSlots(game);
   for (const contract of contractsOffered(game, game.docked)) {
     rows.push({ label: contract.title, detail: `${contract.reward} cr`, note: contract.text, action: `accept:${contract.id}`, enabled: !full });
   }
@@ -50,8 +57,8 @@ function contractRows(game) {
   return rows;
 }
 
-function yardRows(game) {
-  return UPGRADES.map((upgrade) => {
+function bayRows(game, bay) {
+  return upgradesInBay(bay).map((upgrade) => {
     const fitted = game.upgrades.includes(upgrade.id);
     return {
       label: upgrade.name,
@@ -68,7 +75,7 @@ function yardRows(game) {
 export function dockRows(game, tab) {
   if (!game.docked) return [];
   if (tab === 'contracts') return contractRows(game);
-  if (tab === 'yard') return yardRows(game);
+  if (tab === 'yard' || tab === 'lab') return bayRows(game, tab);
   return tradeRows(game);
 }
 

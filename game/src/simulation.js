@@ -1,7 +1,8 @@
 // AURELIA DRIFT — the pure simulation core. No DOM, no audio, no canvas: the
 // same createGame/stepGame drives the browser loop, the screenshot poses and the
 // headless determinism test, so a state the tests prove is a state the player gets.
-import { FLYBY_RANGE, TOAST_SECONDS } from './config.js';
+import { FLYBY_RANGE, TOAST_SECONDS, UNFILED_SHARE } from './config.js';
+import { stepStormFront } from './storm-front.js';
 import { createRandom } from './rng.js';
 import { createSectors } from './sector.js';
 import { createShip, stepShip } from './ship.js';
@@ -23,6 +24,10 @@ export function createGame(seed, stormSeconds, modeId) {
   const game = {
     seed,
     mode: mode.id,
+    extraContracts: mode.extraContracts,
+    stormSeconds: stormSeconds ?? mode.seconds,
+    banked: 0,
+    inStorm: false,
     sectors,
     sector: sectors[0],
     ship: createShip(sectors[0].spawn),
@@ -43,7 +48,7 @@ export function createGame(seed, stormSeconds, modeId) {
     upgrades: [],
     recorder: createRecorder(),
     hazardZone: null,
-    losses: { strikes: 0, belts: 0, squalls: 0 },
+    losses: { strikes: 0, belts: 0, squalls: 0, storm: 0 },
     lastFind: null,
     over: false,
     endReason: null,
@@ -94,6 +99,9 @@ function checkStormWarnings(game) {
 function endRun(game, reason, text) {
   game.over = true;
   game.endReason = reason;
+  // Only a filed log banks the whole purse; the storm and a lost skiff keep half.
+  const share = reason === 'filed' ? 1 + findMode(game.mode).filedBonus : UNFILED_SHARE;
+  game.banked = Math.round(game.credits * share);
   game.events.push('mission-end');
   addLog(game.log, game.elapsed, text, reason === 'filed' ? 'trade' : 'warning');
 }
@@ -104,7 +112,7 @@ function runDockAction(game, action) {
   if (action.startsWith('buy:')) return buyUpgrade(game, action.slice('buy:'.length));
   if (action === 'file') {
     if (!game.docked || game.docked.id !== 'port-aurelia') return { ok: false, error: 'The log is filed at Port Aurelia, the home port.' };
-    endRun(game, 'filed', `Log filed at Port Aurelia with ${game.credits} cr banked. Home before the storm.`);
+    endRun(game, 'filed', 'Log filed at Port Aurelia. Home before the storm.');
     return { ok: true, text: 'Log filed.' };
   }
   return tryDockAction(game, action);
@@ -142,6 +150,7 @@ function flyShip(game, input, dt) {
   stepHazards(game, dt);
   game.losses.belts += hullMid - game.ship.hull;
   game.losses.squalls += fuelMid - game.ship.fuel;
+  stepStormFront(game, dt);
   checkApproach(game);
   stepMining(game, dt);
 }

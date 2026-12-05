@@ -66,8 +66,3 @@ export function button(ctx, rect, label, key, enabled) {
     ctx.fillText(key, rect.x + rect.w / 2, rect.y + rect.h / 2 + 13);
   }
 }
-
-/** True when the point is inside the rectangle. */
-export function hit(rect, x, y) {
-  return x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
-}

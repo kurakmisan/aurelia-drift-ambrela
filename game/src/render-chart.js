@@ -3,6 +3,7 @@
 // sector you are in); another lays all three sectors side by side with the
 // flight recorder's route on top (the C-key drift chart and the mission
 // summary's route replay).
+import { drawStormOnChart } from './render-storm.js';
 import { routeLegs } from './flight-recorder.js';
 import { AMBER, CYAN, FONT, GREEN, INK, MUTED, RED, panel } from './render-kit.js';
 
@@ -54,14 +55,14 @@ export function drawSectorChart(ctx, rect, game, index, opts) {
   if (opts.title) {
     const found = sector.anomalies.filter((a) => a.discovered).length;
     ctx.textAlign = 'left';
-    ctx.fillStyle = sector.visited ? sector.tint : MUTED;
+    ctx.fillStyle = sector.visited || opts.reveal ? sector.tint : MUTED;
     ctx.font = `600 10px ${FONT}`;
     ctx.fillText(sector.name.toUpperCase(), rect.x + 8, rect.y + 15);
     ctx.textAlign = 'right';
     ctx.fillStyle = found > 0 ? AMBER : MUTED;
-    ctx.fillText(sector.visited ? `${found}/${sector.anomalies.length} FOUND` : 'UNCHARTED', rect.x + rect.w - 8, rect.y + 15);
+    ctx.fillText(sector.visited || opts.reveal ? `${found}/${sector.anomalies.length} FOUND` : 'UNCHARTED', rect.x + rect.w - 8, rect.y + 15);
   }
-  if (!sector.visited) {
+  if (!sector.visited && !opts.reveal) {
     ctx.textAlign = 'center';
     ctx.fillStyle = MUTED;
     ctx.font = `600 22px ${FONT}`;
@@ -122,6 +123,7 @@ export function drawSectorChart(ctx, rect, game, index, opts) {
       ctx.fillText('?', p.x, p.y + 4);
     }
   }
+  if (!opts.hideStorm) drawStormOnChart(ctx, game, sector, toMap);
   if (opts.route) drawRoute(ctx, game, index, toMap, opts.upTo ?? Infinity);
   if (opts.viewBox) {
     const a = toMap(opts.viewBox.x, opts.viewBox.y);
@@ -154,7 +156,7 @@ export function drawDriftChart(ctx, rect, game, opts) {
   const h = across ? rect.h : (rect.h - gap * (count - 1)) / count;
   game.sectors.forEach((sector, i) => {
     const cell = { x: rect.x + (across ? i * (w + gap) : 0), y: rect.y + (across ? 0 : i * (h + gap)), w, h };
-    drawSectorChart(ctx, cell, game, i, { title: true, route: true, upTo: opts.upTo, hideShip: opts.hideShip });
+    drawSectorChart(ctx, cell, game, i, { title: true, route: true, upTo: opts.upTo, hideShip: opts.hideShip, reveal: opts.reveal, hideStorm: opts.hideStorm });
   });
 }
 

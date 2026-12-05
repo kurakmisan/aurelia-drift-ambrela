@@ -12,7 +12,6 @@ export const SHIP_FUEL_MAX = 100;
 export const SHIP_FUEL_BURN = 5.5;
 export const SHIP_HULL_MAX = 100;
 export const SHIP_DAMPING = 0.1;
-export const GRAVITY_G = 1;
 export const COLLISION_DAMAGE = 10;
 export const COLLISION_COOLDOWN = 0.6;
 export const SAFE_TOUCH_SPEED = 70;
@@ -52,5 +51,10 @@ export const BELT_HULL_DRAIN = 3.5;
 export const SQUALL_FUEL_DRAIN = 5;
 export const SQUALL_PUSH = 1.6;
 export const FLYBY_RANGE = 320;
+// The storm front starts this many sector-widths east of the west edge.
+export const STORM_FRONT_LEAD = 1.6;
+export const STORM_FRONT_HULL_DRAIN = 4;
+// A run that ends without a filed log keeps this share of its credits.
+export const UNFILED_SHARE = 0.5;
 export const RECORDER_INTERVAL = 0.5;
 export const RECORDER_MAX_SAMPLES = 4000;

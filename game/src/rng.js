@@ -19,8 +19,5 @@ export function createRandom(seed) {
     int(min, max) {
       return Math.floor(min + next() * (max - min + 1));
     },
-    pick(list) {
-      return list[Math.floor(next() * list.length)];
-    },
   };
 }

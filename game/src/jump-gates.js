@@ -1,7 +1,7 @@
 // AURELIA DRIFT — jump gates. Each sector has two gates, one to each of the
 // other sectors. E at a gate spends jump fuel and puts the skiff beside the
 // matching gate on the far side. The storm clock does not stop for a jump.
-import { GATE_RANGE, JUMP_FUEL_COST } from './config.js';
+import { GATE_RANGE } from './config.js';
 import { addLog } from './captain-log.js';
 import { bump } from './contracts.js';
 
@@ -15,11 +15,12 @@ export function nearestGate(game) {
 /** Jump through `gate`. Returns { ok: true } or { ok: false, error }. */
 export function tryJump(game, gate) {
   const ship = game.ship;
-  if (ship.fuel < JUMP_FUEL_COST) return { ok: false, error: `A jump burns ${JUMP_FUEL_COST}% fuel — you have ${Math.floor(ship.fuel)}%.` };
+  const cost = ship.stats.jumpFuel;
+  if (ship.fuel < cost) return { ok: false, error: `A jump burns ${cost}% fuel — you have ${Math.floor(ship.fuel)}%.` };
   const from = game.sector;
   const target = game.sectors.find((sector) => sector.id === gate.to);
   const arrival = target.gates.find((g) => g.to === from.id);
-  ship.fuel -= JUMP_FUEL_COST;
+  ship.fuel -= cost;
   game.sector = target;
   // Arrive just inside the far gate, nudged toward the sector's centre, at rest.
   const towardX = target.width / 2 - arrival.x;

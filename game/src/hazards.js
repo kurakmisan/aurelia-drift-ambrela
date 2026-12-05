@@ -2,7 +2,7 @@
 // Radiation belts are fixed zones that eat hull while you are inside. Ion
 // squalls are drifting storms that drain fuel and shove the ship along their
 // path. Both are drawn on the map, so crossing one is a route decision.
-import { BELT_HULL_DRAIN, SQUALL_FUEL_DRAIN, SQUALL_PUSH } from './config.js';
+import { BELT_HULL_DRAIN, SQUALL_FUEL_DRAIN, SQUALL_PUSH, TOAST_SECONDS } from './config.js';
 import { addLog } from './captain-log.js';
 
 function inside(ship, zone) {
@@ -45,7 +45,7 @@ export function stepHazards(game, dt) {
       ? `Radiation in the ${zone.name} — hull is burning. Fly out.`
       : 'Ion squall — fuel is bleeding off. Fly out.';
     addLog(game.log, game.elapsed, text, 'warning');
-    game.toast = { text, until: game.elapsed + 2.8 };
+    game.toast = { text, until: game.elapsed + TOAST_SECONDS };
     game.events.push(`hazard:${zone.kind}`);
   }
   game.hazardZone = zoneId;

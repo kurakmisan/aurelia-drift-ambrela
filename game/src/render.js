@@ -8,10 +8,12 @@
 // Particles are visual only and live here, never in the simulation state.
 import { WORLD_HEIGHT, WORLD_WIDTH } from './config.js';
 import { AMBER, CYAN, FONT, GREEN, RED, VIOLET, clamp } from './render-kit.js';
-import { drawHud, hudButtonRects } from './render-hud.js';
-import { dockButtons, drawDock } from './render-dock.js';
+import { drawHud, hudButtonRects, hudPanelRects } from './render-hud.js';
+import { dockButtons, dockLayout, drawDock } from './render-dock.js';
+import { drawRefitBoard } from './render-refit.js';
 import { drawChartScreen, drawPaused, drawTitle, titleButtons } from './render-screens.js';
 import { drawSkiff } from './render-skiff.js';
+import { drawStormWall } from './render-storm.js';
 import { drawSummary } from './render-summary.js';
 
 export const SCREEN_TITLE = 'title';
@@ -729,6 +731,12 @@ export function createRenderer(canvas) {
     return hudButtonRects(view);
   }
 
+  /** True when a flight-screen click lands on a HUD panel rather than open space. */
+  function onPanel(game, screen, x, y) {
+    if (screen !== SCREEN_PLAY || game.docked) return false;
+    return hudPanelRects({ w: viewW, h: viewH }).some((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+  }
+
   function drawWorld(game, time) {
     computeCamera(game);
     drawStarfield(game);
@@ -746,6 +754,7 @@ export function createRenderer(canvas) {
     drawAsteroids(game, time);
     drawAnomalies(game, time);
     drawSqualls(game, time);
+    drawStormWall(ctx, { w: viewW, h: viewH }, game, time, toScreen);
     drawScanPing(game);
     drawShip(game, time);
     drawParticles();
@@ -774,7 +783,10 @@ export function createRenderer(canvas) {
     }
     const viewBox = { x: camera.x - viewW / 2 / zoom(), y: camera.y - viewH / 2 / zoom(), w: viewW / zoom(), h: viewH / zoom() };
     drawHud(ctx, view, game, ui, viewBox);
-    if (game.docked) drawDock(ctx, view, game, ui.dockTab);
+    if (game.docked) {
+      drawDock(ctx, view, game, ui.dockTab);
+      drawRefitBoard(ctx, view, game, time, dockLayout(view, game, ui.dockTab).panel.x);
+    }
     if (ui.chart) drawChartScreen(ctx, view, game);
     if (screen === SCREEN_PAUSED) drawPaused(ctx, view);
   }
@@ -782,6 +794,7 @@ export function createRenderer(canvas) {
   return {
     draw,
     hudButtons,
+    onPanel,
     spawnEffects,
     updateParticles,
     resize,

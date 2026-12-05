@@ -5,6 +5,7 @@
 import { formatLogTime } from './captain-log.js';
 import { CONTRACTS } from './contracts.js';
 import { MEDALS } from './medals.js';
+import { findMode } from './modes.js';
 import { drawDriftChart } from './render-chart.js';
 import { drawLogRows, layoutLog } from './render-hud.js';
 import { AMBER, CYAN, FONT, GREEN, INK, MUTED, RED, panel, wrapText } from './render-kit.js';
@@ -14,21 +15,29 @@ import { UPGRADES } from './upgrades.js';
 const REPLAY_SECONDS = 7;
 const TONE_COLORS = { good: GREEN, info: INK, warn: AMBER, bad: RED };
 const END_TITLES = {
-  storm: ['STORM FRONT — RUN OVER', AMBER, 'The solar storm arrived. The log and the credits made it home.'],
+  storm: ['STORM FRONT — RUN OVER', AMBER, 'The storm caught the skiff out. An unfiled log banks only half the purse.'],
   filed: ['LOG FILED — HOME BEFORE THE STORM', GREEN, 'You docked at Port Aurelia and banked the run.'],
-  lost: ['SKIFF LOST', RED, 'Hull integrity zero. The log survives; the skiff does not.'],
+  lost: ['SKIFF LOST', RED, 'Hull integrity zero. The wreck is salvaged for half the purse.'],
 };
+
+/** How the purse became the banked figure: the mode bonus on a filed log, or the half an unfiled run keeps. */
+function purseNote(game) {
+  const bonus = findMode(game.mode).filedBonus;
+  if (game.endReason !== 'filed') return `${game.credits} cr, half kept`;
+  return bonus > 0 ? `${game.credits} cr +${Math.round(bonus * 100)}% filed` : `${game.credits} cr, filed whole`;
+}
 
 function summaryStats(game, ui) {
   return [
-    ['CREDITS BANKED', `${game.credits.toLocaleString('en-US')} cr`],
+    ['CREDITS BANKED', `${game.banked.toLocaleString('en-US')} cr`],
+    ['PURSE AT THE END', purseNote(game)],
     ['DISCOVERIES', `${game.discoveries} / 24`],
     ['CONTRACTS DONE', `${game.contracts.done.length} / ${CONTRACTS.length}`],
     ['UPGRADES FITTED', `${game.upgrades.length} / ${UPGRADES.length}`],
     ['ORE SOLD', `${game.oreSold} units`],
-    ['SECTORS · JUMPS', `${game.sectors.filter((s) => s.visited).length} / 3 · ${game.jumps}`],
+    ['SECTORS SEEN · JUMPS', `${game.sectors.filter((s) => s.visited).length} / 3 · ${game.jumps}`],
     ['DISTANCE · TIME', `${Math.round(game.distanceFlown / 100)} km · ${formatLogTime(game.elapsed)}`],
-    ['BEST RUN', `${ui.best.toLocaleString('en-US')} cr`],
+    [`BEST ${findMode(game.mode).name}`, findMode(game.mode).scored ? `${ui.best.toLocaleString('en-US')} cr` : 'not scored'],
   ];
 }
 
@@ -171,10 +180,19 @@ export function drawSummary(ctx, view, game, ui) {
   if (wide) {
     const rx = x + pad + leftW + 28;
     const rw = inner - leftW - 28;
+    // On a short window the route replay moves into this column, under the graph.
+    const replayBeside = y + h - 30 - ry - 110 < 90;
+    const graphH = replayBeside ? 100 : 128;
     heading(ctx, 'CREDITS OVER TIME — dots: finds, docks, jumps', rx, top - 4);
-    drawCreditGraph(ctx, { x: rx, y: top + 4, w: rw, h: 128 }, game, upTo);
-    heading(ctx, 'DEBRIEF — WHY IT ENDED THIS WAY, WHAT WAS LEFT', rx, top + 152);
-    drawAnalysis(ctx, rx, top + 172, rw, game, Math.floor((ry - top - 172) / 16) + 1);
+    drawCreditGraph(ctx, { x: rx, y: top + 4, w: rw, h: graphH }, game, upTo);
+    let dy = top + graphH + 24;
+    if (replayBeside) {
+      heading(ctx, 'FLIGHT RECORDER — ROUTE REPLAY ACROSS 3 SECTORS', rx, dy);
+      drawDriftChart(ctx, { x: rx, y: dy + 8, w: rw, h: 124 }, game, { upTo, hideShip: true, hideStorm: true });
+      dy += 154;
+    }
+    heading(ctx, 'DEBRIEF — WHY IT ENDED THIS WAY, WHAT WAS LEFT', rx, dy);
+    drawAnalysis(ctx, rx, dy + 20, rw, game, Math.floor((ry - dy - 20) / 16) + 1);
   } else {
     heading(ctx, 'DEBRIEF', x + pad, ry + 12);
     drawAnalysis(ctx, x + pad, ry + 30, inner, game, 4);
@@ -185,7 +203,7 @@ export function drawSummary(ctx, view, game, ui) {
   const chartH = wide ? Math.min(170, footer - ry - 110) : Math.max(120, Math.min(270, footer - ry - 30));
   if (chartH >= 90) {
     heading(ctx, 'FLIGHT RECORDER — ROUTE REPLAY ACROSS THE DRIFT', x + pad, ry + 14);
-    drawDriftChart(ctx, { x: x + pad, y: ry + 22, w: inner, h: chartH }, game, { upTo, hideShip: true });
+    drawDriftChart(ctx, { x: x + pad, y: ry + 22, w: inner, h: chartH }, game, { upTo, hideShip: true, hideStorm: true });
     ry += 22 + chartH;
   }
 
@@ -202,7 +220,7 @@ export function drawSummary(ctx, view, game, ui) {
 
   const blink = Math.sin(ui.time * 3.2) > -0.2;
   ctx.textAlign = 'center';
-  ctx.fillStyle = blink ? AMBER : 'rgba(255, 195, 87, 0.35)';
+  ctx.fillStyle = blink ? AMBER : 'rgba(255, 195, 87, 0.7)';
   ctx.font = `700 15px ${FONT}`;
   ctx.fillText('PRESS R OR CLICK TO FLY AGAIN', view.w / 2, y + h - 10);
 }

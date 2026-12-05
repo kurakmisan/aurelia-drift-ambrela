@@ -10,13 +10,14 @@ function endLine(game) {
   if (game.endReason === 'lost') {
     const { strikes, belts } = game.losses;
     const worst = belts > strikes ? `radiation belts took ${Math.round(belts)} hull` : `rocks, planets and the star took ${Math.round(strikes)} hull`;
+    if (game.losses.storm > Math.max(strikes, belts)) return { tone: 'bad', text: `Skiff lost behind the storm front: it burned ${Math.round(game.losses.storm)} hull and cost ${game.credits - game.banked} cr. Stay west of the wall.` };
     return { tone: 'bad', text: `Skiff lost: ${worst}. Repair at any station (15 cr a plate) or fit Ablative Plating.` };
   }
   if (game.endReason === 'filed') {
     const spare = Number.isFinite(game.timeLeft) ? `${Math.round(game.timeLeft)} s of clock unused` : 'no storm to beat';
     return { tone: 'good', text: `Filed by choice with ${spare}.` };
   }
-  return { tone: 'warn', text: 'The storm ended the run in open space. Filing the log at Port Aurelia earns the Home medal.' };
+  return { tone: 'bad', text: `Storm caught you unfiled: ${game.credits - game.banked} cr of the purse lost. File at Port Aurelia to bank it all.` };
 }
 
 function sectorLines(game) {
@@ -34,6 +35,7 @@ function lossLines(game) {
   const lines = [];
   const { strikes, belts, squalls } = game.losses;
   if (strikes >= 1 || belts >= 1) lines.push({ tone: 'warn', text: `Hull lost: ${Math.round(strikes)} to strikes and star heat, ${Math.round(belts)} to radiation belts.` });
+  if (game.losses.storm >= 1 && game.endReason !== 'lost') lines.push({ tone: 'warn', text: `The storm front burned ${Math.round(game.losses.storm)} hull. The wall sweeps east to west: work the far side first.` });
   if (squalls >= 1) lines.push({ tone: 'warn', text: `Ion squalls bled ${Math.round(squalls)} fuel. They drift: check the chart (C) before crossing.` });
   if (game.ship.ore > 0) lines.push({ tone: 'bad', text: `${game.ship.ore} ore unsold in the hold — worth up to ${game.ship.ore * 20} cr at Lantern Hold.` });
   return lines;

@@ -10,12 +10,37 @@ import { nearestMineable, nearestStation } from './mining.js';
 import { drawSectorChart } from './render-chart.js';
 import { AMBER, CYAN, FONT, GREEN, INK, MUTED, RED, bar, button, panel, wrapText } from './render-kit.js';
 import { actionContext } from './simulation.js';
+import { insideStorm, stormEntersIn, stormFrontX } from './storm-front.js';
 
 const FIND_BANNER_SECONDS = 4;
+// Below this width the log moves above the buttons and the key hint is dropped.
+const NARROW_WIDTH = 1000;
+
+/** Where the Captain's Log sits for a view. */
+function logRect(view) {
+  if (view.w >= NARROW_WIDTH) return { x: 16, y: view.h - 194, w: Math.min(480, view.w - 2 * 86 - 322 - 32), h: 178, lines: 7 };
+  return { x: 16, y: view.h - 124 - 108, w: view.w - 32, h: 100, lines: 3 };
+}
+
+/** HUD panels a click must not fall through: a tap on one is not a scan. */
+export function hudPanelRects(view) {
+  const wide = view.w >= 900;
+  return [
+    { x: 16, y: 14, w: 302, h: 256 },
+    wide ? { x: view.w - 252, y: 14, w: 236, h: 320 } : { x: view.w - 166, y: 14, w: 150, h: 122 },
+    logRect(view),
+  ];
+}
 
 /** The two flight buttons, bottom right. */
 export function hudButtonRects(view) {
+  // CHART and PAUSE sit left of SCAN, or on a row above it when the window is narrow.
+  const beside = view.w >= NARROW_WIDTH;
+  const smallY = beside ? view.h - 62 : view.h - 116;
+  const smallX = beside ? view.w - 322 - 2 * 86 : view.w - 322;
   return {
+    chart: { x: smallX, y: smallY, w: 78, h: 46 },
+    pause: { x: smallX + 86, y: smallY, w: 78, h: 46 },
     scan: { x: view.w - 322, y: view.h - 62, w: 150, h: 46 },
     action: { x: view.w - 164, y: view.h - 62, w: 148, h: 46 },
   };
@@ -99,10 +124,19 @@ function drawShipPanel(ctx, game) {
   }
   ctx.textAlign = 'right';
   ctx.fillStyle = game.upgrades.length > 0 ? CYAN : MUTED;
-  ctx.fillText(`UPGRADES ${game.upgrades.length}/8`, 306, 106);
+  ctx.fillText(`UPGRADES ${game.upgrades.length}/16`, 306, 106);
 }
 
 /** Under the ship panel: speed, the way to the nearest station and gate, and what space is doing to the hull. */
+/** Where the storm front is, relative to the skiff. */
+function stormLine(game) {
+  const frontX = stormFrontX(game);
+  if (!Number.isFinite(frontX)) return 'none this run';
+  if (insideStorm(game)) return 'INSIDE THE FRONT — FLY WEST';
+  if (frontX >= game.sector.width) return `wall enters in ${formatLogTime(stormEntersIn(game))}`;
+  return `wall ${Math.round((frontX - game.ship.x) / 100)} km E, closing`;
+}
+
 function drawNavPanel(ctx, game) {
   const ship = game.ship;
   const nearest = (list) => list
@@ -112,7 +146,7 @@ function drawNavPanel(ctx, game) {
   const station = nearest(game.sector.stations);
   const gate = nearest(game.sector.gates);
   const zone = game.hazardZone;
-  panel(ctx, 16, 160, 302, 92, zone ? 'rgba(255, 90, 90, 0.6)' : undefined);
+  panel(ctx, 16, 160, 302, 110, zone || insideStorm(game) ? 'rgba(255, 90, 90, 0.6)' : undefined);
   ctx.textAlign = 'left';
   ctx.font = `600 10px ${FONT}`;
   ctx.fillStyle = CYAN;
@@ -124,6 +158,7 @@ function drawNavPanel(ctx, game) {
   const rows = [
     ['STATION', `${station.body.name} · ${Math.round(station.dist / 100)} km ${compass(station.body)}`, CYAN],
     ['GATE', `to ${game.sectors.find((s) => s.id === gate.body.to).name} · ${Math.round(gate.dist / 100)} km ${compass(gate.body)}`, GREEN],
+    ['STORM', stormLine(game), insideStorm(game) ? RED : AMBER],
     ['HAZARD', zone ? (zone.startsWith('squall') ? 'ION SQUALL — FUEL BLEEDING' : 'RADIATION — HULL BURNING') : ship.onReserve ? 'RESERVE THRUSTERS ONLY' : 'clear', zone || ship.onReserve ? RED : MUTED],
   ];
   rows.forEach(([label, value, color], i) => {
@@ -141,7 +176,7 @@ function drawStormClock(ctx, view, game) {
   const urgent = !endless && shown <= 60;
   const fitsBeside = view.w >= 800;
   const x = fitsBeside ? Math.max(view.w / 2 - 115, 326) : 16;
-  const y = fitsBeside ? 14 : 260;
+  const y = fitsBeside ? 14 : 236;
   panel(ctx, x, y, 230, 54, urgent ? 'rgba(255, 90, 90, 0.6)' : undefined);
   ctx.textAlign = 'center';
   ctx.fillStyle = urgent ? RED : MUTED;
@@ -183,10 +218,7 @@ function drawContracts(ctx, view, game, top) {
 }
 
 function drawLogPanel(ctx, view, game) {
-  const w = Math.min(480, view.w - 32);
-  const h = 178;
-  const x = 16;
-  const y = view.h - h - 16;
+  const { x, y, w, h, lines } = logRect(view);
   panel(ctx, x, y, w, h);
   ctx.textAlign = 'left';
   ctx.fillStyle = CYAN;
@@ -198,14 +230,14 @@ function drawLogPanel(ctx, view, game) {
   ctx.fillText(`${game.discoveries}/24 DISCOVERIES`, x + w - 12, y + 24);
   ctx.textAlign = 'left';
   ctx.font = `12px ${FONT}`;
-  drawLogRows(ctx, layoutLog(ctx, game.log, w - 72, 7), x + 12, y + 48, 18);
+  drawLogRows(ctx, layoutLog(ctx, game.log, w - 72, lines), x + 12, y + 48, 18);
 }
 
 function contextHint(game) {
   const station = nearestStation(game);
   if (station) return `E — Dock at ${station.body.name}`;
   const gate = nearestGate(game);
-  if (gate) return `E — Jump to ${game.sectors.find((s) => s.id === gate.to).name} (10% fuel)`;
+  if (gate) return `E — Jump to ${game.sectors.find((s) => s.id === gate.to).name} (${game.ship.stats.jumpFuel}% fuel)`;
   const mineable = nearestMineable(game);
   if (mineable) return `E — Mine ${mineable.body.name ?? 'asteroid'} (${mineable.body.ore} ore left)`;
   return '';
@@ -217,7 +249,7 @@ function drawFindBanner(ctx, view, game) {
   const fade = Math.min(1, (FIND_BANNER_SECONDS - (game.elapsed - find.at)) / 0.6);
   const w = Math.min(560, view.w - 32);
   const x = view.w / 2 - w / 2;
-  const y = Math.max(120, view.h * 0.2);
+  const y = view.w >= NARROW_WIDTH ? Math.max(120, view.h * 0.2) : 340;
   ctx.globalAlpha = fade;
   panel(ctx, x, y, w, 64, AMBER, 'rgba(30, 20, 4, 0.9)');
   ctx.textAlign = 'center';
@@ -235,10 +267,11 @@ function drawToast(ctx, view, game) {
   ctx.font = `600 13px ${FONT}`;
   const line = wrapText(ctx, game.toast.text, Math.min(680, view.w - 60))[0];
   const w = ctx.measureText(line).width + 28;
-  panel(ctx, view.w / 2 - w / 2, 78, w, 32, 'rgba(255, 195, 87, 0.55)');
+  const top = view.w >= NARROW_WIDTH ? 78 : 296;
+  panel(ctx, view.w / 2 - w / 2, top, w, 32, 'rgba(255, 195, 87, 0.55)');
   ctx.fillStyle = AMBER;
   ctx.textAlign = 'center';
-  ctx.fillText(line, view.w / 2, 99);
+  ctx.fillText(line, view.w / 2, top + 21);
 }
 
 /** The whole flight HUD. `viewBox` is the camera's world rectangle, for the minimap. */
@@ -258,10 +291,14 @@ export function drawHud(ctx, view, game, ui, viewBox) {
   button(ctx, rects.scan, scanReady ? 'SCAN' : `SCAN ${game.scan.cooldown.toFixed(0)}s`, 'SPACE', scanReady);
   const action = actionContext(game);
   button(ctx, rects.action, action.label, 'E', action.kind !== 'none');
-  ctx.textAlign = 'right';
-  ctx.fillStyle = MUTED;
-  ctx.font = `11px ${FONT}`;
-  ctx.fillText('WASD thrust · SPACE scan · E dock/mine/jump · C chart · P pause', view.w - 16, view.h - 74);
+  button(ctx, rects.chart, 'CHART', 'C', true);
+  button(ctx, rects.pause, 'PAUSE', 'P', true);
+  if (view.w >= NARROW_WIDTH) {
+    ctx.textAlign = 'right';
+    ctx.fillStyle = MUTED;
+    ctx.font = `11px ${FONT}`;
+    ctx.fillText('WASD thrust · SPACE scan · E dock/mine/jump · C chart · P pause', view.w - 16, view.h - 74);
+  }
   drawFindBanner(ctx, view, game);
   const hint = contextHint(game);
   if (hint) {

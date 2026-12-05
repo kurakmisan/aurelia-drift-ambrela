@@ -4,11 +4,8 @@
 import {
   ASTEROID_DAMAGE,
   COLLISION_COOLDOWN,
-  SAFE_TOUCH_SPEED,
   COLLISION_DAMAGE,
-  RESERVE_THRUST_FRACTION,
   SHIP_DAMPING,
-  SHIP_FUEL_BURN,
   SHIP_FUEL_MAX,
   SHIP_HULL_MAX,
   SHIP_MAX_SPEED,
@@ -61,12 +58,12 @@ export function stepShip(ship, sector, thrust, dt, elapsed) {
   ship.onReserve = wantThrust && ship.fuel <= 0;
   if (wantThrust) {
     const len = Math.hypot(thrust.x, thrust.y) || 1;
-    const power = ship.onReserve ? ship.stats.thrust * RESERVE_THRUST_FRACTION : ship.stats.thrust;
+    const power = ship.onReserve ? ship.stats.thrust * ship.stats.reserveFraction : ship.stats.thrust;
     ship.thrustX = thrust.x / len;
     ship.thrustY = thrust.y / len;
     ship.vx += ship.thrustX * power * dt;
     ship.vy += ship.thrustY * power * dt;
-    ship.fuel = Math.max(0, ship.fuel - SHIP_FUEL_BURN * dt);
+    ship.fuel = Math.max(0, ship.fuel - ship.stats.fuelBurn * dt);
     if (ship.fuel === 0 && !ship.fuelWarned) {
       ship.fuelWarned = true;
       events.push('fuel-empty');
@@ -81,7 +78,7 @@ export function stepShip(ship, sector, thrust, dt, elapsed) {
     const dy = body.y - ship.y;
     const distSq = dx * dx + dy * dy;
     const dist = Math.sqrt(distSq) || 1;
-    let accel = body.gravity / distSq;
+    let accel = (body.gravity * ship.stats.gravityFactor) / distSq;
     if (accel > 130) accel = 130;
     ship.vx += (dx / dist) * accel * dt;
     ship.vy += (dy / dist) * accel * dt;
@@ -137,7 +134,7 @@ export function stepShip(ship, sector, thrust, dt, elapsed) {
         ship.vy -= 1.4 * into * ny;
       }
       // Only a real impact dents the hull: settling onto a surface to mine is a landing.
-      if (into < -SAFE_TOUCH_SPEED && elapsed - ship.lastHitAt > COLLISION_COOLDOWN) {
+      if (into < -ship.stats.safeTouch && elapsed - ship.lastHitAt > COLLISION_COOLDOWN) {
         ship.lastHitAt = elapsed;
         ship.hull = Math.max(0, ship.hull - strikeDamage(body));
         events.push(`collision:${body.name ?? 'an asteroid'}`);

@@ -2,7 +2,6 @@
 // stations: surveys, ore runs, fly-bys, couriers and refits. A docked ship can
 // hold three at a time. Progress counts only what happens after signing, read
 // from the run's counters, and a finished contract pays the moment it is done.
-import { MAX_ACTIVE_CONTRACTS } from './config.js';
 import { addLog } from './captain-log.js';
 
 // goal.keys: every listed counter must rise by goal.need after signing.
@@ -50,6 +49,11 @@ export function contractProgress(game, active) {
   return { have, need: contract.goal.need * contract.goal.keys.length };
 }
 
+/** How many contracts the skiff may carry at once: her stats plus the mode's allowance. */
+export function contractSlots(game) {
+  return game.ship.stats.contractSlots + game.extraContracts;
+}
+
 /** Sign a contract at the docked station. Returns { ok: true, text } or { ok: false, error }. */
 export function acceptContract(game, id) {
   const contract = findContract(id);
@@ -57,7 +61,8 @@ export function acceptContract(game, id) {
   if (!game.docked || game.docked.id !== contract.at) return { ok: false, error: 'That contract is posted at another station.' };
   if (game.contracts.done.includes(id)) return { ok: false, error: `${contract.title} is already complete.` };
   if (game.contracts.active.some((a) => a.id === id)) return { ok: false, error: `${contract.title} is already signed.` };
-  if (game.contracts.active.length >= MAX_ACTIVE_CONTRACTS) return { ok: false, error: `Only ${MAX_ACTIVE_CONTRACTS} contracts at a time — finish one first.` };
+  const slots = contractSlots(game);
+  if (game.contracts.active.length >= slots) return { ok: false, error: `Only ${slots} contracts at a time — finish one first.` };
   const base = {};
   for (const key of contract.goal.keys) base[key] = game.counters[key] ?? 0;
   game.contracts.active.push({ id, base });

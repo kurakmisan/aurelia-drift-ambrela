@@ -78,7 +78,7 @@ function applyBoon(game, anomaly) {
 
 /** One anomaly found: pay it, apply its boon, write the log entry, raise the event. */
 export function recordDiscovery(game, anomaly) {
-  const reward = discoveryReward(game.sector, anomaly);
+  const reward = Math.round(discoveryReward(game.sector, anomaly) * game.ship.stats.findBonus);
   anomaly.discovered = true;
   anomaly.hinted = false;
   game.discoveries += 1;

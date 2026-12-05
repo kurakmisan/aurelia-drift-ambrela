@@ -3,7 +3,7 @@
 // there. The game moves between four screens: title, play, paused and the
 // mission summary. ?seed=N fixes the sector; ?storm=N shortens the mission
 // (a testing option — the storm still ends the run when it arrives).
-import { BEST_KEY, DEFAULT_SEED, MEDALS_KEY, STEP } from './config.js';
+import { BEST_KEY, DEFAULT_SEED, MEDALS_KEY, STEP, TOAST_SECONDS } from './config.js';
 import { createGame, stepGame } from './simulation.js';
 import { createDebugHandle } from './debug-handle.js';
 import { ACTION_CHART, ACTION_CONFIRM, ACTION_INTERACT, ACTION_MUTE, ACTION_PAUSE, ACTION_RESTART, ACTION_SCAN, ACTION_TAB, createInput } from './input.js';
@@ -27,10 +27,12 @@ const status = document.getElementById('status');
 const renderer = createRenderer(canvas);
 const audio = createAudio();
 let screen = SCREEN_TITLE;
-let best = readBest();
+let best = 0;
 // What the screens need beyond the game itself: the chosen mode, the open dock
 // tab, whether the drift chart is up, and the medals earned so far.
-const ui = { time: 0, best, mode: findMode(params.get('mode')).id, dockTab: 'trade', chart: false, medals: readMedals(), runMedals: [], summaryAt: 0 };
+const ui = { time: 0, best, mode: findMode(params.get('mode')).id, dockTab: 'trade', chart: false, medals: readMedals(), runMedals: [], summaryAt: 0, restartArmedAt: -10 };
+best = readBest();
+ui.best = best;
 let game = createGame(seed, stormSeconds, ui.mode);
 // Edge actions (scan, interact, dock trade) wait here for the next fixed step,
 // so one key press is exactly one game action however fast the frames run.
@@ -40,7 +42,7 @@ let last = performance.now();
 
 function readBest() {
   try {
-    return Number.parseInt(window.localStorage.getItem(BEST_KEY) ?? '0', 10) || 0;
+    return Number.parseInt(window.localStorage.getItem(`${BEST_KEY}-${ui.mode}`) ?? '0', 10) || 0;
   } catch {
     return 0;
   }
@@ -48,7 +50,7 @@ function readBest() {
 
 function saveBest(value) {
   try {
-    window.localStorage.setItem(BEST_KEY, String(value));
+    window.localStorage.setItem(`${BEST_KEY}-${ui.mode}`, String(value));
   } catch {
     // Storage can be off (private windows): the best score then lasts this visit only.
   }
@@ -102,8 +104,10 @@ function startGame() {
 function endGame() {
   screen = SCREEN_SUMMARY;
   audio.setThrust(false);
-  if (game.credits > best) {
-    best = game.credits;
+  // Records are kept per mode, from the banked figure; Free Drift is not scored.
+  best = readBest();
+  if (findMode(game.mode).scored && game.banked > best) {
+    best = game.banked;
     saveBest(best);
   }
   ui.best = best;
@@ -115,7 +119,7 @@ function endGame() {
     ui.medals = [...ui.medals, ...fresh];
     saveMedals(ui.medals);
   }
-  announce(`Run over. ${game.credits} credits, ${game.discoveries} of 24 discoveries, ${game.contracts.done.length} contracts, ${ui.runMedals.length} medals. Best ${best}.`);
+  announce(`Run over. ${game.banked} credits banked, ${game.discoveries} of 24 discoveries, ${game.contracts.done.length} contracts, ${ui.runMedals.length} medals. Best ${best}.`);
 }
 
 function hitButton(x, y) {
@@ -128,6 +132,7 @@ function hitButton(x, y) {
   }
   if (screen === SCREEN_TITLE || screen === SCREEN_SUMMARY) return 'confirm';
   if (screen === SCREEN_PAUSED) return 'pause';
+  if (renderer.onPanel(game, screen, x, y)) return 'panel';
   return null;
 }
 
@@ -158,6 +163,8 @@ function chooseMode(digit, panelButton) {
   const picked = panelButton?.startsWith('mode:') ? findMode(panelButton.slice(5)) : MODES[digit - 1];
   if (!picked || picked.id === ui.mode) return;
   ui.mode = picked.id;
+  best = readBest();
+  ui.best = best;
   game = createGame(seed, stormSeconds, ui.mode);
   audio.click();
   announce(`${picked.name}. ${picked.text}`);
@@ -178,8 +185,11 @@ function handleDock(actions, digit, panelButton) {
   if (!row) return;
   if (row.enabled && row.action) pending.dockAction = row.action;
   else {
+    // A refused order says why on screen as well as to the status line.
+    const why = row.signed ? `${row.label} is already yours.` : `${row.label}: not available — ${row.detail}.`;
     audio.error();
-    announce(`${row.label}: ${row.note ?? row.detail}`);
+    game.toast = { text: why, until: game.elapsed + TOAST_SECONDS };
+    announce(why);
   }
 }
 
@@ -192,7 +202,16 @@ function handleActions() {
     announce(audio.isMuted() ? 'Sound off.' : 'Sound on.');
   }
   if (actions & ACTION_RESTART) {
-    if (screen !== SCREEN_TITLE) startGame();
+    // Mid-flight, R must be pressed twice within two seconds: it sits beside E.
+    const armed = ui.time - ui.restartArmedAt < 2;
+    if (screen === SCREEN_PLAY && !armed) {
+      ui.restartArmedAt = ui.time;
+      game.toast = { text: 'Press R again to abandon this run.', until: game.elapsed + 2 };
+      announce('Press R again to abandon this run.');
+    } else if (screen !== SCREEN_TITLE) {
+      ui.restartArmedAt = -10;
+      startGame();
+    }
     return;
   }
   if (screen === SCREEN_TITLE) {
@@ -290,6 +309,6 @@ if (params.get('debug') === '1') {
     screen: () => screen,
     seed,
     buttons: () => renderer.hudButtons(game, screen, ui),
-    ui: () => ({ mode: ui.mode, dockTab: ui.dockTab, chart: ui.chart, runMedals: ui.runMedals }),
+    ui: () => ({ mode: ui.mode, dockTab: ui.dockTab, chart: ui.chart, runMedals: ui.runMedals, best: ui.best }),
   });
 }

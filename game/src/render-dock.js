@@ -1,6 +1,6 @@
 // AURELIA DRIFT — the dock panel. Drawn beside the scene while the skiff is
 // docked: the station's name and pitch, the ship's ore, credits, fuel and hull,
-// three tabs (TRADE / CONTRACTS / YARD) and the open tab's rows, each a button
+// four tabs (TRADE / CONTRACTS / YARD / LAB) and the open tab's rows, each a button
 // with its number key. dockLayout() is the single source of every rectangle,
 // so what is drawn and what is clickable can never disagree.
 import { DOCK_TABS, dockRows } from './dock-menu.js';
@@ -17,11 +17,12 @@ export function dockLayout(view, game, tab) {
   const h = HEAD + Math.max(rows.length, 4) * rowH + FOOT;
   const x = view.w >= 900 ? view.w - w - 16 : view.w / 2 - w / 2;
   const y = clamp(200, 8, Math.max(8, view.h - h - 8));
-  const tabW = (w - 32 - 16) / 3;
+  const tabGap = 6;
+  const tabW = (w - 32 - tabGap * (DOCK_TABS.length - 1)) / DOCK_TABS.length;
   return {
     panel: { x, y, w, h },
     rowH,
-    tabs: DOCK_TABS.map((t, i) => ({ id: t.id, name: t.name, rect: { x: x + 16 + i * (tabW + 8), y: y + 96, w: tabW, h: 30 } })),
+    tabs: DOCK_TABS.map((t, i) => ({ id: t.id, name: t.name, rect: { x: x + 16 + i * (tabW + tabGap), y: y + 96, w: tabW, h: 30 } })),
     rows: rows.map((row, i) => ({ row, rect: { x: x + 16, y: y + HEAD + i * rowH, w: w - 32, h: rowH - 4 } })),
     undock: { x: x + 16, y: y + h - FOOT + 10, w: w - 32, h: 38 },
   };
