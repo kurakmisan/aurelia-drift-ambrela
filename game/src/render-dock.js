@@ -48,7 +48,8 @@ function drawRow(ctx, entry, index, rowH) {
   ctx.textAlign = 'left';
   ctx.font = `600 13px ${FONT}`;
   ctx.fillStyle = row.signed ? GREEN : row.enabled ? INK : MUTED;
-  const key = row.action ? `[${index + 1}] ` : row.signed ? '✓ ' : '';
+  // A fitted upgrade is ticked; a signed contract is still open work until it pays.
+  const key = row.action ? `[${index + 1}] ` : row.pending ? 'SIGNED · ' : row.signed ? '✓ ' : '';
   ctx.fillText(`${key}${row.label}`, rect.x + 10, baseline);
   ctx.textAlign = 'right';
   ctx.fillStyle = row.signed ? GREEN : AMBER;

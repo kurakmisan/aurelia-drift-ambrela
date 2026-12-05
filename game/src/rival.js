@@ -2,12 +2,14 @@
 // same drift. She flies to hidden anomalies and claims them before you can,
 // hauls her claims to a station, jumps on when a sector is picked clean and
 // runs from the storm front. A scan ping that reaches her jams her for a
-// while. She is a small state machine with no randomness: the same run always
+// while. She steers round the star, planets, rocks and radiation belts
+// (steer.js). She is a small state machine with no randomness: the same run always
 // meets the same Magpie.
 import { RIVAL_CLAIM_SECONDS, RIVAL_DOCK_SECONDS, RIVAL_HAUL_AT, RIVAL_JAM_SECONDS, RIVAL_SPEED, RIVAL_STORM_MARGIN, TOAST_SECONDS } from './config.js';
 import { addLog } from './captain-log.js';
 import { bump } from './contracts.js';
 import { stormFrontX } from './storm-front.js';
+import { sectorObstacles, steerAround } from './steer.js';
 
 export const RIVAL_NAME = 'Magpie';
 export const RIVAL_STATES = {
@@ -24,12 +26,13 @@ export const RIVAL_STATES = {
 const ROUND = ['cobalt', 'umbral', 'lattice', 'saffron', 'vermilion'];
 const ARRIVE = 40;
 const RIVAL_FLEE_EXTRA = 90;
+const RIVAL_SAFE_EXTRA = 160;
 
 /** The Magpie at the start of a run: in Cobalt Shoals, one jump from the player. */
 export function createRival(sectors) {
   const index = sectors.findIndex((sector) => sector.id === ROUND[0]);
   const sector = sectors[index];
-  return { sector: index, x: sector.width / 2, y: sector.height - 500, angle: 0, state: 'seek', target: null, timer: 0, claims: 0, hold: 0, jams: 0, resume: 'seek' };
+  return { sector: index, x: sector.width / 2, y: sector.height - 500, angle: 0, state: 'seek', target: null, timer: 0, claims: 0, hold: 0, jams: 0, detours: 0, resume: 'seek' };
 }
 
 /** True when the Magpie is in the sector the player is flying. */
@@ -54,35 +57,55 @@ function openSignals(sector) {
   return sector.anomalies.filter((anomaly) => !anomaly.discovered && !anomaly.claimed);
 }
 
-/** Fly toward the target; true on arrival. */
-function approach(rival, target, dt) {
+const RIVAL_CLEARANCE = 46;
+
+/** Fly toward the target, round the star, planets, rocks and radiation belts; true on arrival. */
+function approach(rival, target, dt, sector) {
   const dx = target.x - rival.x;
   const dy = target.y - rival.y;
   const dist = Math.hypot(dx, dy);
   if (dist <= ARRIVE) return true;
   const step = Math.min(dist, RIVAL_SPEED * dt);
-  rival.x += (dx / dist) * step;
-  rival.y += (dy / dist) * step;
-  rival.angle = Math.atan2(dy, dx);
+  const heading = steerAround(rival.x, rival.y, target.x, target.y, sectorObstacles(sector, RIVAL_CLEARANCE, true));
+  rival.x += heading.x * step;
+  rival.y += heading.y * step;
+  rival.angle = Math.atan2(heading.y, heading.x);
+  if (heading.blocked) rival.detours += step;
   return false;
+}
+
+/** True when a point is far enough west of the storm front to be worth flying to. */
+function clearOfStorm(game, point) {
+  return point.x < stormFrontX(game) - RIVAL_STORM_MARGIN - RIVAL_FLEE_EXTRA - RIVAL_SAFE_EXTRA;
 }
 
 function chooseWork(game, rival) {
   const sector = game.sectors[rival.sector];
-  if (rival.hold >= RIVAL_HAUL_AT) {
+  // Nothing behind or near the storm front is worth the hull: she only picks work she can reach.
+  const stations = sector.stations.filter((station) => clearOfStorm(game, station));
+  if (rival.hold >= RIVAL_HAUL_AT && stations.length > 0) {
     rival.state = 'haul';
-    rival.target = nearest(sector.stations, rival);
+    rival.target = nearest(stations, rival);
     return;
   }
-  const signal = nearest(openSignals(sector), rival);
+  const signal = nearest(openSignals(sector).filter((anomaly) => clearOfStorm(game, anomaly)), rival);
   if (signal) {
     rival.state = 'seek';
     rival.target = signal;
     return;
   }
-  const next = ROUND[(ROUND.indexOf(sector.id) + 1) % ROUND.length];
-  rival.state = 'jump';
-  rival.target = sector.gates.find((gate) => gate.to === next) ?? sector.gates[0];
+  // Next sector of her round; if the storm has that gate, any gate still clear of it will do.
+  const at = ROUND.indexOf(sector.id);
+  for (let i = 1; i < ROUND.length; i += 1) {
+    const gate = sector.gates.find((g) => g.to === ROUND[(at + i) % ROUND.length]);
+    if (!gate || !clearOfStorm(game, gate)) continue;
+    rival.state = 'jump';
+    rival.target = gate;
+    return;
+  }
+  // The storm has everything she wanted: run west for the edge of the drift.
+  rival.state = 'flee';
+  rival.target = null;
 }
 
 function finishClaim(game, rival) {
@@ -137,17 +160,19 @@ export function stepRival(game, dt) {
   const frontX = stormFrontX(game);
   // Once she runs she keeps running until she has opened a real gap: no dithering at the margin.
   const margin = rival.state === 'flee' ? RIVAL_STORM_MARGIN + RIVAL_FLEE_EXTRA : RIVAL_STORM_MARGIN;
-  if (rival.x > frontX - margin) {
+  if (rival.x > frontX - margin || (rival.state === 'flee' && !rival.target)) {
     rival.state = 'flee';
+    rival.target = null;
     if (rival.x <= ARRIVE * 2) {
       rival.state = 'gone';
       addLog(game.log, game.elapsed, `The ${RIVAL_NAME} left the drift ahead of the storm with ${rival.claims} ${rival.claims === 1 ? 'claim' : 'claims'}.`, 'info');
       return;
     }
-    approach(rival, { x: 0, y: rival.y }, dt * 1.3);
+    approach(rival, { x: 0, y: rival.y }, dt * 1.3, sector);
+    // With a real gap opened she looks for work again; chooseWork keeps her running if none is safe.
+    if (rival.x <= frontX - RIVAL_STORM_MARGIN - RIVAL_FLEE_EXTRA) chooseWork(game, rival);
     return;
   }
-  if (rival.state === 'flee') chooseWork(game, rival);
   if (rival.state === 'docked') {
     rival.timer -= dt;
     if (rival.timer <= 0) {
@@ -169,7 +194,8 @@ export function stepRival(game, dt) {
     return;
   }
   if (rival.state === 'seek' && (!rival.target || rival.target.discovered || rival.target.claimed)) chooseWork(game, rival);
-  if (!approach(rival, rival.target, dt)) return;
+  if (rival.state === 'flee') return;
+  if (!approach(rival, rival.target, dt, sector)) return;
   if (rival.state === 'seek') {
     rival.state = 'claim';
     rival.timer = RIVAL_CLAIM_SECONDS;

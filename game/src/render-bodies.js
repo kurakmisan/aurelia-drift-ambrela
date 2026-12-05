@@ -4,6 +4,7 @@
 // wheel on four spokes with solar wings, a lit hub and docking lights.
 // Every function takes the frame `scene` = { ctx, w, h, camera, toScreen }.
 import { AMBER, CYAN, FONT } from './render-kit.js';
+import { labelHalfWidth, placeLabel } from './render-labels.js';
 
 /** Half of a planet's ring: the far half is drawn before the globe, the near half after. */
 function drawRingHalf(ctx, planet, sx, sy, near) {
@@ -155,11 +156,21 @@ export function drawStation(scene, station, time, docked) {
   ctx.stroke();
   ctx.restore();
   if (docked) return;
-  ctx.font = `600 13px ${FONT}`;
+  const nameFont = `600 13px ${FONT}`;
+  const tradeFont = `11px ${FONT}`;
+  const trade = `${station.relay ? 'RELAY · ' : ''}DOCK · ORE ${station.orePrice} cr`;
+  // Under the wheel, or over it when the HUD or the frame edge would cut the name (render-labels.js).
+  const half = labelHalfWidth(ctx, [[nameFont, station.name.toUpperCase()], [tradeFont, trade]]);
+  let at = placeLabel(scene, p.x, p.y, half, wheel + 28, -(wheel + 34));
+  // The prompt plate under the skiff (render-hud.js) owns its strip of the screen: a name that
+  // would sit behind it goes over the wheel instead.
+  const plateY = h / 2 + 96;
+  if (at.y + 20 > plateY - 6 && at.y - 14 < plateY + 36 && Math.abs(at.x - w / 2) < half + 190) at = { x: at.x, y: p.y - (wheel + 34) };
+  ctx.font = nameFont;
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(223, 233, 245, 0.95)';
-  ctx.fillText(station.name.toUpperCase(), p.x, p.y + wheel + 28);
+  ctx.fillText(station.name.toUpperCase(), at.x, at.y);
   ctx.fillStyle = CYAN;
-  ctx.font = `11px ${FONT}`;
-  ctx.fillText(`${station.relay ? 'RELAY · ' : ''}DOCK · ORE ${station.orePrice} cr`, p.x, p.y + wheel + 44);
+  ctx.font = tradeFont;
+  ctx.fillText(trade, at.x, at.y + 16);
 }

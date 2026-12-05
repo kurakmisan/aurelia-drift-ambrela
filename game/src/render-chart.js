@@ -58,11 +58,14 @@ export function drawSectorChart(ctx, rect, game, index, opts) {
     const found = sector.anomalies.filter((a) => a.discovered).length;
     ctx.textAlign = 'left';
     ctx.fillStyle = sector.visited || opts.reveal ? sector.tint : MUTED;
-    ctx.font = `600 10px ${FONT}`;
-    ctx.fillText(sector.name.toUpperCase(), rect.x + 8, rect.y + 15, rect.w - 62);
+    // A narrow card carries the sector's short name and a bare count: nothing is squeezed to fit.
+    const narrow = rect.w < 150;
+    ctx.font = `600 ${narrow ? 9 : 10}px ${FONT}`;
+    ctx.fillText((narrow ? sector.id : sector.name).toUpperCase(), rect.x + (narrow ? 5 : 8), rect.y + 15);
     ctx.textAlign = 'right';
     ctx.fillStyle = found > 0 ? AMBER : MUTED;
-    ctx.fillText(sector.visited || opts.reveal ? (rect.w >= 200 ? `${found}/${sector.anomalies.length} FOUND` : `${found}/${sector.anomalies.length}`) : 'UNCHARTED', rect.x + rect.w - 8, rect.y + 15);
+    const count = `${found}/${sector.anomalies.length}`;
+    ctx.fillText(sector.visited || opts.reveal ? (rect.w >= 200 ? `${count} FOUND` : count) : (narrow ? '?' : 'UNCHARTED'), rect.x + rect.w - (narrow ? 5 : 8), rect.y + 15);
   }
   if (!sector.visited && !opts.reveal) {
     ctx.textAlign = 'center';

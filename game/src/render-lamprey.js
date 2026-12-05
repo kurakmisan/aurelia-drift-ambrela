@@ -4,6 +4,7 @@
 // its mark on the sector charts.
 import { LAMPREY_STATES } from './lampreys.js';
 import { FONT, GREEN, RED } from './render-kit.js';
+import { labelHalfWidth, placeLabel } from './render-labels.js';
 
 const SHELL = '#3b4a3a';
 const SHELL_LIGHT = '#8fae6a';
@@ -61,7 +62,7 @@ export function drawLampreyIcon(ctx, time, scale) {
 }
 
 /** Every Lamprey of the current sector in the flight view. `toScreen` maps world to screen. */
-export function drawLampreys(ctx, game, time, toScreen) {
+export function drawLampreys(ctx, game, time, toScreen, scene) {
   for (const drone of game.sector.lampreys) {
     const p = toScreen(drone.x, drone.y);
     if (drone.state === 'latch') {
@@ -87,12 +88,17 @@ export function drawLampreys(ctx, game, time, toScreen) {
     ctx.rotate(drone.angle);
     drawBody(ctx, drone, time, 1.5);
     ctx.restore();
+    const nameFont = `700 11px ${FONT}`;
+    const stateFont = `600 10px ${FONT}`;
+    // A latched drone sits on the skiff: its label goes under her, clear of the hull.
+    const above = drone.state === 'latch' ? null : -40;
+    const at = scene ? placeLabel(scene, p.x, p.y, labelHalfWidth(ctx, [[nameFont, 'LAMPREY DRONE'], [stateFont, LAMPREY_STATES[drone.state]]]), above, 44) : { x: p.x, y: p.y - 40 };
     ctx.textAlign = 'center';
-    ctx.font = `700 11px ${FONT}`;
+    ctx.font = nameFont;
     ctx.fillStyle = drone.state === 'stunned' ? GREEN : drone.state === 'nest' || drone.state === 'home' ? SHELL_LIGHT : RED;
-    ctx.fillText('LAMPREY DRONE', p.x, p.y - 40);
-    ctx.font = `600 10px ${FONT}`;
-    ctx.fillText(LAMPREY_STATES[drone.state], p.x, p.y - 28);
+    ctx.fillText('LAMPREY DRONE', at.x, at.y);
+    ctx.font = stateFont;
+    ctx.fillText(LAMPREY_STATES[drone.state], at.x, at.y + 12);
   }
 }
 

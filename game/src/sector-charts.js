@@ -61,7 +61,8 @@ const COBALT_SHOALS = {
       ],
     },
     { id: 'lowtide', name: 'Lowtide', x: 4300, y: 2800, radius: 90, gravity: 1200000, color: '#9ad0e6', color2: '#3a6a80', ore: 5, description: 'Frozen shoreline. The richest ice in the drift.' },
-    { id: 'pell', name: 'Pell', x: 1900, y: 2900, radius: 75, gravity: 900000, color: '#d6e2ee', color2: '#6a7a8c', ore: 3, ringed: true, description: 'Small ringed world of glass sand.' },
+    // Pell hangs just south-east of Glasswater Dock: the yard is built in its lee.
+    { id: 'pell', name: 'Pell', x: 3155, y: 3155, radius: 75, gravity: 320000, color: '#d6e2ee', color2: '#6a7a8c', ore: 3, ringed: true, description: 'Small ringed world of glass sand.' },
   ],
   stations: [
     { id: 'glasswater', name: 'Glasswater Dock', x: 2900, y: 3050, radius: 44, orePrice: 12, description: 'Shipwrights. The yard that fits upgrades fastest.' },

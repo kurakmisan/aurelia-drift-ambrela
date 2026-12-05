@@ -11,6 +11,11 @@ export const GREEN = '#7dff9a';
 export const RED = '#ff5a5a';
 export const VIOLET = '#b08cff';
 
+// Players who ask their system for less motion get a steadier picture: prompts
+// hold instead of blinking, the title's fly-past and the storm wall stop rippling.
+export const REDUCED_MOTION = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+  && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export function clamp(v, min, max) {
   return v < min ? min : v > max ? max : v;
 }

@@ -67,7 +67,7 @@ export function createDebugHandle(source) {
         mode: game.mode,
         recorderSamples: game.recorder.samples.length,
         ui: source.ui(),
-        dockRows: dockRows(game, source.ui().dockTab).map((row) => ({ label: row.label, action: row.action, enabled: row.enabled })),
+        dockRows: dockRows(game, source.ui().dockTab).map((row) => ({ label: row.label, detail: row.detail, action: row.action, enabled: row.enabled })),
         lastFind: game.lastFind ? { ...game.lastFind } : null,
         over: game.over,
         endReason: game.endReason,

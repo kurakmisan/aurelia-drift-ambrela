@@ -28,7 +28,11 @@ export function nearestStation(game) {
       best = station;
     }
   }
-  return best && bestDist <= DOCK_RANGE ? { body: best, dist: bestDist } : null;
+  if (!best || bestDist > DOCK_RANGE) return null;
+  // Working a body that lies beside the yard: while its ore is nearer than the dock, E mines it.
+  const ore = nearestMineable(game);
+  if (ore && ore.dist < bestDist - best.radius) return null;
+  return { body: best, dist: bestDist };
 }
 
 export function nearestMineable(game) {

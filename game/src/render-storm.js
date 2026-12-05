@@ -2,12 +2,13 @@
 // flight view, with everything east of it washed in fire, and the same wall as
 // a line on the sector charts.
 import { stormFrontX } from './storm-front.js';
-import { FONT } from './render-kit.js';
+import { FONT, REDUCED_MOTION } from './render-kit.js';
 
 const WALL_STEP = 26;
 
 /** The wall's ragged edge at screen height `y`: two slow waves, in pixels. */
 function ripple(y, time) {
+  if (REDUCED_MOTION) return Math.sin(y * 0.021) * 16 + Math.sin(y * 0.057) * 7;
   return Math.sin(y * 0.021 + time * 1.7) * 16 + Math.sin(y * 0.057 - time * 2.6) * 7;
 }
 

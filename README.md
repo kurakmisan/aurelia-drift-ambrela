@@ -94,7 +94,7 @@ to the output directory and writes `dossier.json` with the vendored
 
 ## Layout
 
-`game/index.html` and `game/style.css` are the page. `game/src/` holds 44
+`game/index.html` and `game/style.css` are the page. `game/src/` holds 46
 modules, one job each:
 
 | Rules (no DOM) | |
@@ -103,6 +103,7 @@ modules, one job each:
 | `rng.js` | seeded random numbers |
 | `sector-charts.js`, `sector-charts-outer.js` | the five sectors as data |
 | `rival.js`, `render-rival.js` | the Magpie: her state machine, and how she is drawn in flight, on the charts and in the HUD |
+| `steer.js` | how both opponents fly round the star, planets, rocks and radiation belts instead of through them |
 | `lampreys.js`, `render-lamprey.js` | the Lamprey drones: nest, hunt, latch, stunned, home, and how they are drawn |
 | `sector.js` | builds a sector from its chart and the seed |
 | `simulation.js` | the pure game core the loop and the tests drive |
@@ -120,6 +121,7 @@ modules, one job each:
 | `render-sky.js`, `render-bodies.js`, `render-field.js` | backdrop, nebulae, starfield and stars; planets, moons and stations; belts, squalls, gates, asteroids, anomalies and the scan ring |
 | `render-skiff.js`, `render-particles.js`, `render-kit.js` | the skiff, exhaust and bursts, shared drawing |
 | `render-hud.js`, `render-chart.js`, `render-dock.js` | flight HUD, sector charts, dock panel |
+| `render-labels.js` | keeps the name tags of ships, drones and stations clear of the HUD panels and the frame edge |
 | `render-refit.js`, `render-storm.js` | the refit board beside the dock panel, the storm wall |
 | `render-screens.js`, `render-summary.js` | title, pause, chart screen, mission summary |
 | `audio.js`, `music.js` | synthesised effects and score |
@@ -129,26 +131,37 @@ modules, one job each:
 headless Chrome with real key presses; `shots.json` says how each was taken.
 The pilot script reads the game state through the read-only `?debug=1`
 handle to decide which keys to press, and changes nothing through it. The
-cover is a standard Storm Run (`?seed=7&mode=storm&debug=1`): the simulation
-is deterministic, so the Magpie reaches Glasswater Dock at the same second
-every run. The skiff refuels there and waits, casts off, and lets the
-Lamprey drone from the asteroid field to the north-east come for it. As the
-Magpie comes in, one scan ping jams her and stuns the drone. The skiff
-sits out the ten-second stun back on the dock clamps, casts off again, and
-pings twice more as the drone stirs, with the storm front on screen. The cover is
-the game canvas read in that frame. Because the keys are pressed in real
-time, a press can land late: the tool checks the frame (Magpie jammed, drone
-stunned, storm front in view), keeps it only if all three hold, and flies
-the run again otherwise. The other three frames are one Long Haul
-(`?seed=7&mode=haul&debug=1`).
+cover is a standard Storm Run (`?seed=7&mode=storm&debug=1`) at 1280×800,
+flown as a working run, not a posed one: the skiff signs First Light and
+Gate Shakedown at Port Aurelia, surveys the north of Vermilion Reach, jumps
+to Cobalt Shoals, refuels at Glasswater Dock, signs Yard Trials, Ice Haul
+and Moon Watch, fits four upgrades, mines the ringed moon Pell beside the
+yard and sells the ore. It then waits on the clamps, casts off late in the
+run and lets the Lamprey drone from the asteroid field to the north-east
+latch on. As the Magpie leaves the yard ahead of the storm, one scan ping
+jams her and shakes the drone off, with the storm front on screen. The
+cover is the game canvas read in that frame. Because the keys are pressed
+in real time, a press can land late: the tool checks the frame (Magpie
+jammed, drone stunned, storm front in view, at least 3 finds, 3 upgrades
+and 2 contracts done), keeps it only if all hold, and flies the run again
+otherwise. The other three frames are one Long Haul
+(`?seed=7&mode=haul&debug=1`, 1024×640 at 1.25× pixel density) in which the
+skiff also shadows the Magpie and jams her in the sectors they share.
+
+Both opponents steer: the Magpie and the Lamprey drones fly round the star,
+planets, rocks and radiation belts, and the Magpie only takes work that is
+still clear of the storm front. Players who ask their system for reduced
+motion get steady prompts and a storm wall that does not ripple.
 
 ## Tested
 
 The maker's tools (kept beside this repository, not shipped in the game) run
-a pure-simulation autopilot through whole runs (26 checks, among them the
-jam: a ping in range stops the Magpie for 15 s and she then resumes; and a
-Lamprey that hunts, latches, drinks fuel and is shaken off by a ping), a
-determinism suite (9 checks) and a live browser suite with real keys and
+a pure-simulation autopilot through whole runs (29 checks, among them the
+jam: a ping in range stops the Magpie for 15 s and she then resumes; a
+Lamprey that hunts, latches, drinks fuel and is shaken off by a ping; and
+the opponents' steering: the Magpie flies a whole run without touching a
+star, planet or rock, and a hunting drone goes round the rock in its way),
+a determinism suite (9 checks) and a live browser suite with real keys and
 clicks (42 checks, including zero console errors and zero requests outside
 localhost).
 

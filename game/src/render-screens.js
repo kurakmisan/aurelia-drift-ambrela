@@ -7,7 +7,7 @@ import { drawSkiff } from './render-skiff.js';
 import { drawMagpieIcon } from './render-rival.js';
 import { drawLampreyIcon } from './render-lamprey.js';
 import { drawChartLegend, drawDriftChart } from './render-chart.js';
-import { AMBER, CYAN, FONT, INK, MUTED, VERMILION, panel } from './render-kit.js';
+import { AMBER, CYAN, FONT, INK, MUTED, REDUCED_MOTION, VERMILION, panel } from './render-kit.js';
 import { chartTotals } from './sector-charts.js';
 import { UPGRADES } from './upgrades.js';
 
@@ -57,7 +57,7 @@ export function drawTitle(ctx, view, game, ui, drawPlanet) {
   // On a tall window they cross the clear band under the launch prompt.
   const castY = view.h >= 600 ? view.h - 70 : 352;
   cast.forEach((actor, i) => {
-    const ay = castY + Math.sin(time * 0.8 + i * 1.3) * 5;
+    const ay = castY + (REDUCED_MOTION ? 0 : Math.sin(time * 0.8 + i * 1.3) * 5);
     ctx.save();
     ctx.translate(leadX + actor.dx, ay);
     ctx.rotate(0.06);
@@ -108,7 +108,7 @@ export function drawTitle(ctx, view, game, ui, drawPlanet) {
     ctx.fillText(mode.text, rect.x + rect.w / 2, rect.y + 46, rect.w - 12);
   });
   const below = buttons['mode:storm'].y + 62;
-  const blink = Math.sin(time * 3.2) > -0.2;
+  const blink = REDUCED_MOTION || Math.sin(time * 3.2) > -0.2;
   ctx.fillStyle = blink ? AMBER : 'rgba(255, 195, 87, 0.7)';
   ctx.font = `700 18px ${FONT}`;
   ctx.fillText('PRESS SPACE OR ENTER TO LAUNCH', mid, below + 42);

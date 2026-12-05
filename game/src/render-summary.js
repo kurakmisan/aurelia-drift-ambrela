@@ -12,7 +12,7 @@ import { drawLogRows, layoutLog } from './render-hud.js';
 import { drawLampreyIcon } from './render-lamprey.js';
 import { drawMagpieIcon } from './render-rival.js';
 import { drawSkiff } from './render-skiff.js';
-import { AMBER, CYAN, FONT, GREEN, INK, MUTED, RED, panel, wrapText } from './render-kit.js';
+import { AMBER, CYAN, FONT, GREEN, INK, MUTED, RED, REDUCED_MOTION, panel, wrapText } from './render-kit.js';
 import { analyseRun } from './run-analysis.js';
 import { UPGRADES } from './upgrades.js';
 
@@ -82,7 +82,10 @@ function drawMedals(ctx, x, y, w, earned) {
     const nameWidth = ctx.measureText(label).width;
     ctx.textAlign = 'right';
     ctx.font = `10px ${FONT}`;
-    ctx.fillText(medal.text, cx + chipW - 8, cy + 16, Math.max(20, chipW - nameWidth - 28));
+    // The full rule where the chip has room for it, the short form where it has not: never squeezed.
+    const room = chipW - nameWidth - 26;
+    const text = ctx.measureText(medal.text).width <= room ? medal.text : medal.short;
+    ctx.fillText(text, cx + chipW - 8, cy + 16);
   });
   return Math.ceil(MEDALS.length / cols) * 27;
 }
@@ -201,7 +204,7 @@ export function drawSummary(ctx, view, game, ui) {
 
   const replay = Math.min(1, (ui.time - ui.summaryAt) / REPLAY_SECONDS);
   const upTo = Math.ceil(game.recorder.samples.length * replay);
-  const leftW = wide ? Math.floor(inner * 0.44) : inner;
+  const leftW = wide ? Math.floor(inner * 0.47) : inner;
   const top = y + 82;
   let ry = top + drawStats(ctx, x + pad, top, leftW, summaryStats(game, ui));
   heading(ctx, `MEDALS — ${ui.runMedals.length} OF ${MEDALS.length} EARNED THIS RUN`, x + pad, ry + 8);
@@ -248,7 +251,7 @@ export function drawSummary(ctx, view, game, ui) {
     drawLogRows(ctx, rows, x + pad, logTop, 16);
   }
 
-  const blink = Math.sin(ui.time * 3.2) > -0.2;
+  const blink = REDUCED_MOTION || Math.sin(ui.time * 3.2) > -0.2;
   ctx.textAlign = 'center';
   ctx.fillStyle = blink ? AMBER : 'rgba(255, 195, 87, 0.7)';
   ctx.font = `700 15px ${FONT}`;

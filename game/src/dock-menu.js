@@ -52,7 +52,7 @@ function contractRows(game) {
   for (const active of game.contracts.active) {
     const contract = findContract(active.id);
     const progress = contractProgress(game, active);
-    rows.push({ label: contract.title, detail: `${progress.have}/${progress.need}`, note: contract.text, action: null, enabled: false, signed: true });
+    rows.push({ label: contract.title, detail: `${progress.have}/${progress.need}`, note: contract.text, action: null, enabled: false, signed: true, pending: true });
   }
   return rows;
 }

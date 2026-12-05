@@ -99,8 +99,8 @@ function drawWorld(scene, game, time, particles) {
   drawAnomalies(scene, sector, time);
   drawSqualls(scene, sector, time);
   drawStormWall(ctx, { w, h }, game, time, scene.toScreen);
-  drawRival(ctx, game, time, scene.toScreen);
-  drawLampreys(ctx, game, time, scene.toScreen);
+  drawRival(ctx, game, time, scene.toScreen, scene);
+  drawLampreys(ctx, game, time, scene.toScreen, scene);
   drawScanPing(scene, game.scan.ping, game.ship.stats.scanRadius);
   drawShip(scene, game, time);
   particles.draw(scene);

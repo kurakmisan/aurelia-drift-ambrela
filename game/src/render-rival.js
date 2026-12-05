@@ -3,12 +3,13 @@
 // sector charts and the crossed-out mark of a signal she has claimed.
 import { RIVAL_NAME, RIVAL_STATES, rivalHere } from './rival.js';
 import { FONT, RED } from './render-kit.js';
+import { labelHalfWidth, placeLabel } from './render-labels.js';
 import { drawSkiff } from './render-skiff.js';
 
 const MAGENTA = '#ff5ac8';
 
 /** The Magpie in the flight view. `toScreen` maps world to screen. */
-export function drawRival(ctx, game, time, toScreen) {
+export function drawRival(ctx, game, time, toScreen, scene) {
   if (!rivalHere(game)) return;
   const rival = game.rival;
   const p = toScreen(rival.x, rival.y);
@@ -34,13 +35,18 @@ export function drawRival(ctx, game, time, toScreen) {
   ctx.filter = 'hue-rotate(125deg) saturate(1.4)';
   drawSkiff(ctx, { thrusting: rival.state !== 'claim' && rival.state !== 'jammed' && rival.state !== 'docked', onReserve: false, burnFlash: 0 }, [], time, 1.4);
   ctx.restore();
+  const name = `RIVAL · THE ${RIVAL_NAME.toUpperCase()}`;
+  const nameFont = `700 13px ${FONT}`;
+  const stateFont = `600 11px ${FONT}`;
+  // The label keeps clear of the HUD panels and the frame edge (render-labels.js).
+  const at = scene ? placeLabel(scene, p.x, p.y, labelHalfWidth(ctx, [[nameFont, name], [stateFont, RIVAL_STATES[rival.state]]]), -62, 52) : { x: p.x, y: p.y - 62 };
   ctx.textAlign = 'center';
-  ctx.font = `700 13px ${FONT}`;
+  ctx.font = nameFont;
   ctx.fillStyle = MAGENTA;
-  ctx.fillText(`RIVAL · THE ${RIVAL_NAME.toUpperCase()}`, p.x, p.y - 62);
-  ctx.font = `600 11px ${FONT}`;
+  ctx.fillText(name, at.x, at.y);
+  ctx.font = stateFont;
   ctx.fillStyle = rival.state === 'jammed' ? '#7dff9a' : '#ffd0f0';
-  ctx.fillText(RIVAL_STATES[rival.state], p.x, p.y - 47);
+  ctx.fillText(RIVAL_STATES[rival.state], at.x, at.y + 15);
 }
 
 /** The Magpie's skiff at the origin of the current transform (title, summary). */

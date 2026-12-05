@@ -12,6 +12,7 @@ import { lampreyLine } from './render-lamprey.js';
 import { nearestGate } from './jump-gates.js';
 import { nearestMineable, nearestStation } from './mining.js';
 import { drawSectorChart } from './render-chart.js';
+import { dockLayout } from './render-dock.js';
 import { AMBER, CYAN, FONT, GREEN, INK, MUTED, RED, bar, button, panel, wrapText } from './render-kit.js';
 import { actionContext } from './simulation.js';
 import { insideStorm, stormEntersIn, stormFrontX } from './storm-front.js';
@@ -182,7 +183,9 @@ function drawStormClock(ctx, view, game) {
   const shown = endless ? game.elapsed : Math.max(0, game.timeLeft);
   const urgent = !endless && shown <= 60;
   const fitsBeside = view.w >= 800;
-  const x = fitsBeside ? Math.max(view.w / 2 - 115, 326) : 16;
+  // Docked on a wide screen the dock panel owns the right side: the clock stops short of it.
+  const limit = game.docked && view.w >= 900 ? dockedGap(view).right - 230 : Infinity;
+  const x = fitsBeside ? Math.min(limit, Math.max(view.w / 2 - 115, 326)) : 16;
   const y = fitsBeside ? 14 : 296;
   panel(ctx, x, y, 230, 54, urgent ? 'rgba(255, 90, 90, 0.6)' : undefined);
   ctx.textAlign = 'center';
@@ -194,11 +197,12 @@ function drawStormClock(ctx, view, game) {
   ctx.fillText(formatLogTime(shown), x + 115, y + 43);
 }
 
-function drawContracts(ctx, view, game, top) {
-  const w = 236;
-  const x = view.w - w - 16;
-  const active = game.contracts.active;
-  const h = 30 + Math.max(1, active.length) * 34;
+function drawContracts(ctx, view, game, top, box) {
+  const w = box?.w ?? 236;
+  const x = box?.x ?? view.w - w - 16;
+  // In a box of fixed height only as many signed jobs as fit are listed.
+  const active = box ? game.contracts.active.slice(0, Math.max(1, Math.floor((box.maxH - 30) / 34))) : game.contracts.active;
+  const h = box ? box.maxH : 30 + Math.max(1, active.length) * 34;
   panel(ctx, x, top, w, h);
   ctx.textAlign = 'left';
   ctx.fillStyle = CYAN;
@@ -287,16 +291,47 @@ function drawFindBanner(ctx, view, game) {
   ctx.globalAlpha = 1;
 }
 
+/** The strip between the ship panel and the dock panel while docked on a wide screen. */
+function dockedGap(view) {
+  return { left: 326, right: view.w - Math.min(430, view.w - 32) - 16 - 10 };
+}
+
 function drawToast(ctx, view, game) {
   if (!game.toast) return;
   ctx.font = `600 13px ${FONT}`;
-  const line = wrapText(ctx, game.toast.text, Math.min(680, view.w - 60))[0];
-  const w = ctx.measureText(line).width + 28;
+  // Docked, the toast lives in the strip between the ship panel and the dock panel, on up to
+  // three lines: it never lies across either.
+  const gap = game.docked && view.w >= 900 ? dockedGap(view) : null;
+  const room = gap ? gap.right - gap.left : Math.min(680, view.w - 60) + 28;
+  const lines = wrapText(ctx, game.toast.text, room - 28).slice(0, gap ? 3 : 1);
+  const w = Math.max(...lines.map((line) => ctx.measureText(line).width)) + 28;
+  const mid = gap ? (gap.left + gap.right) / 2 : view.w / 2;
   const top = view.w >= NARROW_WIDTH ? 78 : 356;
-  panel(ctx, view.w / 2 - w / 2, top, w, 32, 'rgba(255, 195, 87, 0.55)');
+  panel(ctx, mid - w / 2, top, w, 14 + lines.length * 18, 'rgba(255, 195, 87, 0.55)');
   ctx.fillStyle = AMBER;
   ctx.textAlign = 'center';
-  ctx.fillText(line, view.w / 2, top + 21);
+  lines.forEach((line, i) => ctx.fillText(line, mid, top + 21 + i * 18));
+}
+
+/**
+ * Docked on a wide screen, the corner under the dock panel keeps the sector
+ * minimap and the signed contracts in view, when the open tab leaves room.
+ */
+function drawDockedCorner(ctx, view, game, ui, viewBox) {
+  if (view.w < 900) return;
+  const dock = dockLayout(view, game, ui.dockTab).panel;
+  const top = dock.y + dock.h + 10;
+  const room = view.h - 16 - top;
+  if (room < 150) return;
+  const mapW = 190;
+  const h = Math.min(178, room);
+  const y = view.h - 16 - h;
+  // Solid ground under both: the world behind must not read through them beside the dock panel.
+  ctx.fillStyle = 'rgba(5, 10, 22, 0.94)';
+  ctx.fillRect(dock.x, y, dock.w - mapW - 8, h);
+  ctx.fillRect(dock.x + dock.w - mapW, y, mapW, h);
+  drawSectorChart(ctx, { x: dock.x + dock.w - mapW, y, w: mapW, h }, game, game.sectors.indexOf(game.sector), { title: true, viewBox });
+  drawContracts(ctx, view, game, y, { x: dock.x, w: dock.w - mapW - 8, maxH: h });
 }
 
 /** The whole flight HUD. `viewBox` is the camera's world rectangle, for the minimap. */
@@ -310,7 +345,10 @@ export function drawHud(ctx, view, game, ui, viewBox) {
   // Docked on a roomy screen, the refit board takes the NAV panel's place.
   if (!game.docked || view.w < 1000 || view.h < 620) drawNavPanel(ctx, game);
   drawToast(ctx, view, game);
-  if (game.docked) return;
+  if (game.docked) {
+    drawDockedCorner(ctx, view, game, ui, viewBox);
+    return;
+  }
   if (wide) drawContracts(ctx, view, game, map.y + map.h + 8);
   drawLogPanel(ctx, view, game, actorBehindLog(view, game, viewBox));
   const rects = hudButtonRects(view);
@@ -329,9 +367,13 @@ export function drawHud(ctx, view, game, ui, viewBox) {
   if (!ui.chart) drawFindBanner(ctx, view, game);
   const hint = contextHint(game);
   if (hint) {
+    // A plate under the skiff, clear of her hull and exhaust, readable over anything flying by.
     ctx.font = `600 14px ${FONT}`;
+    const w = ctx.measureText(hint).width + 28;
+    const y = view.h / 2 + 96;
+    panel(ctx, view.w / 2 - w / 2, y, w, 30, 'rgba(87, 230, 255, 0.5)', 'rgba(5, 10, 22, 0.82)');
     ctx.fillStyle = CYAN;
     ctx.textAlign = 'center';
-    ctx.fillText(hint, view.w / 2, view.h / 2 + 70);
+    ctx.fillText(hint, view.w / 2, y + 20);
   }
 }
