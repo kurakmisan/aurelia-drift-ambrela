@@ -8,8 +8,9 @@ An entry for the make.fun bounty **[Make the best space exploration game](https:
 
 You fly the salvage skiff *Aurelia* out of Port Aurelia. Scan the dark for
 hidden anomalies, mine planets and rocks, sell the ore, sign contracts at the
-stations, refit the skiff in the yard, jump through the gates to two more
-sectors, and file your log at home before the storm front, a wall of plasma
+stations, refit the skiff in the yard, jump through the gates to four more
+sectors, out-survey the rival Magpie, shake off the Lamprey drones that drink
+your fuel, and file your log at home before the storm front, a wall of plasma
 that sweeps every sector from east to west, reaches the port. Everything
 you find is written into the Captain's Log.
 
@@ -19,6 +20,7 @@ you find is written into the Captain's Log.
 | --- | --- |
 | 5 sectors | Vermilion Reach, Cobalt Shoals, Umbral Deep (around a dark star), Saffron Verge, Pale Lattice |
 | 1 rival | the Magpie, a second salvage skiff with 8 shown states (seeking, claiming, hauling, docked, heading for a gate, fleeing the storm, jammed, gone); she claims hidden signals before you do, and a scan ping that reaches her jams her for 15 s |
+| 10 Lamprey drones | derelict mining drones, two nesting in the asteroid fields of every sector, with 5 shown states (nesting, hunting, latched, stunned, heading home); one that catches the skiff latches on and drinks fuel for up to 12 s; a scan ping shakes it off and stuns every drone it reaches for 10 s; they give up 760 units from the nest |
 | 21 planets, 6 moons | each planet mineable, each with its own gravity |
 | 7 stations | each with its own ore price and contract board; three are relays that mark a hidden signal |
 | 40 anomalies | 8 hidden per sector, 6 glyph kinds, 5 kinds of boon (fuel, hull, ore, time, signal) |
@@ -26,7 +28,7 @@ you find is written into the Captain's Log.
 | 20 contracts | surveys, ore hauls, couriers, fly-bys, yard trials; 3 active at a time (5 in Long Haul, +1 with the Broker's Seal) |
 | 16 upgrades | YARD (flight and survival): tanks, plating, vector engine, lean injectors, storm shield, bumper frame, gravity keel, reserve cells. LAB (survey and trade): wide-band array, fast capacitor, cargo racks, laser drill, assay bench, survey licence, gate tuner, broker's seal |
 | 1 storm front | a visible wall that crosses each sector as the clock runs down; space behind it burns the hull |
-| 11 hazard zones, 45 rocks | 5 radiation belts, 6 ion squalls, 45 asteroids, and 3 stars that burn |
+| 17 hazard zones, 75 rocks | 8 radiation belts, 9 ion squalls, 75 asteroids, and 5 stars that burn (one of them dark) |
 | 12 medals | kept between runs |
 | 3 modes | Storm Run (6:40, a filed log pays +50%), Long Haul (13:20, carry 5 contracts), Free Drift (no storm, not scored) |
 
@@ -101,6 +103,7 @@ modules, one job each:
 | `rng.js` | seeded random numbers |
 | `sector-charts.js`, `sector-charts-outer.js` | the five sectors as data |
 | `rival.js`, `render-rival.js` | the Magpie: her state machine, and how she is drawn in flight, on the charts and in the HUD |
+| `lampreys.js`, `render-lamprey.js` | the Lamprey drones: nest, hunt, latch, stunned, home, and how they are drawn |
 | `sector.js` | builds a sector from its chart and the seed |
 | `simulation.js` | the pure game core the loop and the tests drive |
 | `ship.js` | flight, gravity, collisions, fuel, hull |
@@ -113,22 +116,41 @@ modules, one job each:
 | Page | |
 | --- | --- |
 | `main.js`, `input.js` | boot, the fixed-step loop, keyboard and mouse |
-| `render.js`, `render-kit.js`, `render-skiff.js` | the world, shared drawing, the skiff |
+| `render.js` | the canvas, the camera and the frame: calls every module below in order |
+| `render-sky.js`, `render-bodies.js`, `render-field.js` | backdrop, nebulae, starfield and stars; planets, moons and stations; belts, squalls, gates, asteroids, anomalies and the scan ring |
+| `render-skiff.js`, `render-particles.js`, `render-kit.js` | the skiff, exhaust and bursts, shared drawing |
 | `render-hud.js`, `render-chart.js`, `render-dock.js` | flight HUD, sector charts, dock panel |
 | `render-refit.js`, `render-storm.js` | the refit board beside the dock panel, the storm wall |
 | `render-screens.js`, `render-summary.js` | title, pause, chart screen, mission summary |
 | `audio.js`, `music.js` | synthesised effects and score |
 | `debug-handle.js` | the read-only test handle behind `?debug=1` |
 
-`screenshots/` holds four unedited frames of one run flown in headless Chrome
-with real key presses; `shots.json` says how each was taken.
+`screenshots/` holds four unedited frames of two runs on seed 7, flown in
+headless Chrome with real key presses; `shots.json` says how each was taken.
+The pilot script reads the game state through the read-only `?debug=1`
+handle to decide which keys to press, and changes nothing through it. The
+cover is a standard Storm Run (`?seed=7&mode=storm&debug=1`): the simulation
+is deterministic, so the Magpie reaches Glasswater Dock at the same second
+every run. The skiff refuels there and waits, casts off, and lets the
+Lamprey drone from the asteroid field to the north-east come for it. As the
+Magpie comes in, one scan ping jams her and stuns the drone. The skiff
+sits out the ten-second stun back on the dock clamps, casts off again, and
+pings the drone as it stirs, with the storm front on screen. The cover is
+the game canvas read in that frame. Because the keys are pressed in real
+time, a press can land late: the tool checks the frame (Magpie jammed, drone
+stunned, storm front in view), keeps it only if all three hold, and flies
+the run again otherwise. The other three frames are one Long Haul
+(`?seed=7&mode=haul&debug=1`).
 
 ## Tested
 
 The maker's tools (kept beside this repository, not shipped in the game) run
-a pure-simulation autopilot through whole runs (23 checks), a determinism
-suite (9 checks) and a live browser suite with real keys and clicks (42
-checks, including zero console errors and zero requests outside localhost).
+a pure-simulation autopilot through whole runs (26 checks, among them the
+jam: a ping in range stops the Magpie for 15 s and she then resumes; and a
+Lamprey that hunts, latches, drinks fuel and is shaken off by a ping), a
+determinism suite (9 checks) and a live browser suite with real keys and
+clicks (42 checks, including zero console errors and zero requests outside
+localhost).
 
 An original game: its own names, art, sounds and sectors. Built for the
 make.fun bounty under @ambrela. MIT licensed.

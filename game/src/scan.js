@@ -2,6 +2,7 @@
 // crosses a hidden anomaly the anomaly is found, logged and paid. A ping costs a
 // little fuel and needs its cooldown, so scanning is a decision, not a reflex.
 import { jamRival, rivalHere } from './rival.js';
+import { stunLampreys } from './lampreys.js';
 import { SCAN_FUEL_COST, SCAN_SPEED } from './config.js';
 import { recordDiscovery } from './discoveries.js';
 
@@ -38,5 +39,6 @@ export function stepScan(game, dt) {
     ping.jammed = true;
     jamRival(game);
   }
+  stunLampreys(game, ping.x, ping.y, ping.r);
   if (ping.r >= game.ship.stats.scanRadius) scan.ping = null;
 }

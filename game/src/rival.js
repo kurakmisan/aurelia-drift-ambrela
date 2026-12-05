@@ -23,6 +23,7 @@ export const RIVAL_STATES = {
 // The round she works the sectors in, starting from Cobalt Shoals.
 const ROUND = ['cobalt', 'umbral', 'lattice', 'saffron', 'vermilion'];
 const ARRIVE = 40;
+const RIVAL_FLEE_EXTRA = 90;
 
 /** The Magpie at the start of a run: in Cobalt Shoals, one jump from the player. */
 export function createRival(sectors) {
@@ -134,11 +135,13 @@ export function stepRival(game, dt) {
     return;
   }
   const frontX = stormFrontX(game);
-  if (rival.x > frontX - RIVAL_STORM_MARGIN) {
+  // Once she runs she keeps running until she has opened a real gap: no dithering at the margin.
+  const margin = rival.state === 'flee' ? RIVAL_STORM_MARGIN + RIVAL_FLEE_EXTRA : RIVAL_STORM_MARGIN;
+  if (rival.x > frontX - margin) {
     rival.state = 'flee';
     if (rival.x <= ARRIVE * 2) {
       rival.state = 'gone';
-      addLog(game.log, game.elapsed, `The ${RIVAL_NAME} left the drift ahead of the storm with ${rival.claims} claims.`, 'info');
+      addLog(game.log, game.elapsed, `The ${RIVAL_NAME} left the drift ahead of the storm with ${rival.claims} ${rival.claims === 1 ? 'claim' : 'claims'}.`, 'info');
       return;
     }
     approach(rival, { x: 0, y: rival.y }, dt * 1.3);

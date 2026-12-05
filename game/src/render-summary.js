@@ -1,7 +1,7 @@
 // AURELIA DRIFT — the mission summary. One screen that answers "how did the run
 // go and why": the banked numbers, the twelve medals, a credits-over-time graph
 // drawn from the flight recorder, the debrief from run-analysis.js, the route
-// replayed across the three sector charts, and the Captain's Log.
+// replayed across the five sector charts, and the Captain's Log.
 import { formatLogTime } from './captain-log.js';
 import { CONTRACTS } from './contracts.js';
 import { MEDALS } from './medals.js';
@@ -9,6 +9,9 @@ import { TOTAL_ANOMALIES } from './sector-charts.js';
 import { findMode } from './modes.js';
 import { drawDriftChart } from './render-chart.js';
 import { drawLogRows, layoutLog } from './render-hud.js';
+import { drawLampreyIcon } from './render-lamprey.js';
+import { drawMagpieIcon } from './render-rival.js';
+import { drawSkiff } from './render-skiff.js';
 import { AMBER, CYAN, FONT, GREEN, INK, MUTED, RED, panel, wrapText } from './render-kit.js';
 import { analyseRun } from './run-analysis.js';
 import { UPGRADES } from './upgrades.js';
@@ -150,6 +153,31 @@ function drawAnalysis(ctx, x, y, w, game, maxLines) {
   }
 }
 
+/** The head-to-head beside the title: your skiff and finds on the left, both opponents on the right. */
+function drawVersus(ctx, x, y, w, game, time) {
+  ctx.save();
+  ctx.translate(x + 34, y + 36);
+  drawSkiff(ctx, { thrusting: false, onReserve: false, burnFlash: 0 }, game.upgrades, time, 0.95);
+  ctx.restore();
+  ctx.textAlign = 'left';
+  ctx.font = `700 12px ${FONT}`;
+  ctx.fillStyle = CYAN;
+  ctx.fillText('YOU', x + 66, y + 32);
+  ctx.fillStyle = INK;
+  ctx.fillText(`${game.discoveries} ${game.discoveries === 1 ? 'find' : 'finds'} · Lampreys stunned ${game.counters.stun ?? 0}×`, x + 66, y + 48);
+  ctx.save();
+  ctx.translate(x + w - 34, y + 36);
+  ctx.scale(-1, 1);
+  drawMagpieIcon(ctx, time, 0.95, false);
+  ctx.restore();
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#ff5ac8';
+  ctx.fillText('THE MAGPIE', x + w - 66, y + 32);
+  ctx.fillStyle = INK;
+  const claims = game.rival.claims;
+  ctx.fillText(`${claims} ${claims === 1 ? 'claim' : 'claims'} · jammed ${game.rival.jams}×`, x + w - 66, y + 48);
+}
+
 export function drawSummary(ctx, view, game, ui) {
   ctx.fillStyle = 'rgba(2, 5, 12, 0.84)';
   ctx.fillRect(0, 0, view.w, view.h);
@@ -169,6 +197,7 @@ export function drawSummary(ctx, view, game, ui) {
   ctx.fillStyle = MUTED;
   ctx.font = `13px ${FONT}`;
   ctx.fillText(line, view.w / 2, y + 56, inner);
+  if (w >= 940) drawVersus(ctx, x + 12, y + 4, w - 24, game, ui.time);
 
   const replay = Math.min(1, (ui.time - ui.summaryAt) / REPLAY_SECONDS);
   const upTo = Math.ceil(game.recorder.samples.length * replay);

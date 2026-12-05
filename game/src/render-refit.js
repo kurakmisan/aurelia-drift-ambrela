@@ -8,6 +8,8 @@ import { contractSlots } from './contracts.js';
 
 const MIN_VIEW_WIDTH = 1000;
 const MIN_VIEW_HEIGHT = 620;
+// Header 42 + skiff box 150 + gap 26 + bay heading 8 + eight rows of 24 + foot 14.
+const BOARD_HEIGHT = 432;
 const BAYS = [
   { id: 'yard', name: 'YARD — FLIGHT AND SURVIVAL' },
   { id: 'lab', name: 'LAB — SURVEY AND TRADE' },
@@ -51,9 +53,10 @@ function drawBay(ctx, game, bay, x, y, w) {
 export function drawRefitBoard(ctx, view, game, time, dockX) {
   if (view.w < MIN_VIEW_WIDTH || view.h < MIN_VIEW_HEIGHT) return;
   const x = 16;
-  const y = 160;
   const w = Math.min(620, dockX - 32);
-  const h = view.h - y - 16;
+  // Sized to its content and set on the bottom edge, so the ship panel above stays readable.
+  const h = Math.min(BOARD_HEIGHT, view.h - 176);
+  const y = view.h - 16 - h;
   panel(ctx, x, y, w, h, 'rgba(87, 230, 255, 0.45)', 'rgb(5, 10, 22)');
   ctx.textAlign = 'left';
   ctx.fillStyle = INK;

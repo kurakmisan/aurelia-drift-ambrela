@@ -43,6 +43,14 @@ export function drawRival(ctx, game, time, toScreen) {
   ctx.fillText(RIVAL_STATES[rival.state], p.x, p.y - 47);
 }
 
+/** The Magpie's skiff at the origin of the current transform (title, summary). */
+export function drawMagpieIcon(ctx, time, scale, thrusting = true) {
+  ctx.save();
+  ctx.filter = 'hue-rotate(125deg) saturate(1.4)';
+  drawSkiff(ctx, { thrusting, onReserve: false, burnFlash: 0 }, [], time, scale);
+  ctx.restore();
+}
+
 /** The Magpie and her claims on one sector chart. */
 export function drawRivalOnChart(ctx, game, sector, toMap) {
   ctx.strokeStyle = RED;
@@ -69,10 +77,13 @@ export function drawRivalOnChart(ctx, game, sector, toMap) {
   ctx.fill();
 }
 
+// Short forms of the Magpie's states: the NAV row is 214 px wide.
+const RIVAL_SHORT = { seek: 'seeking', claim: 'CLAIMING', haul: 'hauling', docked: 'docked', jump: 'to a gate', flee: 'fleeing storm', jammed: 'JAMMED' };
+
 /** One HUD line about the Magpie: where she is and what she is doing. */
 export function rivalLine(game) {
   const rival = game.rival;
   if (rival.state === 'gone') return `left the drift · ${rival.claims} claimed`;
   const where = rivalHere(game) ? 'HERE' : game.sectors[rival.sector].name;
-  return `${where} · ${RIVAL_STATES[rival.state]} · ${rival.claims} claimed`;
+  return `${where} · ${RIVAL_SHORT[rival.state]} · ${rival.claims} claimed`;
 }

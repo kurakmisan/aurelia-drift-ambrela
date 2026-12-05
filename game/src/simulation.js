@@ -4,6 +4,7 @@
 import { FLYBY_RANGE, TOAST_SECONDS, UNFILED_SHARE } from './config.js';
 import { stepStormFront } from './storm-front.js';
 import { createRival, stepRival } from './rival.js';
+import { stepLampreys } from './lampreys.js';
 import { createRandom } from './rng.js';
 import { createSectors } from './sector.js';
 import { createShip, stepShip } from './ship.js';
@@ -50,7 +51,7 @@ export function createGame(seed, stormSeconds, modeId) {
     recorder: createRecorder(),
     rival: createRival(sectors),
     hazardZone: null,
-    losses: { strikes: 0, belts: 0, squalls: 0, storm: 0 },
+    losses: { strikes: 0, belts: 0, squalls: 0, storm: 0, lampreys: 0 },
     lastFind: null,
     over: false,
     endReason: null,
@@ -204,6 +205,7 @@ export function stepGame(game, input, dt) {
 
   // The Magpie keeps working whether the skiff is flying or docked.
   stepRival(game, dt);
+  stepLampreys(game, dt);
   if (game.docked) {
     game.ship.vx = 0;
     game.ship.vy = 0;
@@ -245,6 +247,7 @@ export function gameSnapshot(game) {
     logLen: game.log.length,
     rival: [game.rival.sector, Math.round(game.rival.x), Math.round(game.rival.y), game.rival.state, game.rival.claims],
     counters: game.counters,
+    lampreys: game.sectors.map((s) => s.lampreys.map((d) => [Math.round(d.x), Math.round(d.y), d.state])),
     contracts: [game.contracts.active.map((a) => a.id), game.contracts.done],
     upgrades: game.upgrades,
     anomalies: game.sectors.map((s) => s.anomalies.map((a) => (a.discovered ? 1 : 0)).join('')),

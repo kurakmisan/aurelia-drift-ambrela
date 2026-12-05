@@ -62,6 +62,7 @@ export function createDebugHandle(source) {
         stats: { ...game.ship.stats },
         jumps: game.jumps,
         visited: game.sectors.filter((s) => s.visited).map((s) => s.id),
+        lampreys: game.sector.lampreys.map((d) => ({ id: d.id, x: d.x, y: d.y, nestX: d.nestX, nestY: d.nestY, state: d.state })),
         hazardZone: game.hazardZone,
         mode: game.mode,
         recorderSamples: game.recorder.samples.length,

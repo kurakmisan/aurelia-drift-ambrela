@@ -7,6 +7,8 @@ import { formatLogTime } from './captain-log.js';
 import { CONTRACTS, contractProgress, findContract } from './contracts.js';
 import { TOTAL_ANOMALIES } from './sector-charts.js';
 import { rivalLine } from './render-rival.js';
+import { lampreyThreat } from './lampreys.js';
+import { lampreyLine } from './render-lamprey.js';
 import { nearestGate } from './jump-gates.js';
 import { nearestMineable, nearestStation } from './mining.js';
 import { drawSectorChart } from './render-chart.js';
@@ -148,7 +150,9 @@ function drawNavPanel(ctx, game) {
   const station = nearest(game.sector.stations);
   const gate = nearest(game.sector.gates);
   const zone = game.hazardZone;
-  panel(ctx, 16, 160, 302, 128, zone || insideStorm(game) ? 'rgba(255, 90, 90, 0.6)' : undefined);
+  const drone = lampreyThreat(game);
+  const hazard = zone ? (zone.startsWith('squall') ? 'ION SQUALL — FUEL DRAIN' : 'RADIATION — HULL BURN') : lampreyLine(drone) ?? (ship.onReserve ? 'RESERVE THRUSTERS ONLY' : 'clear');
+  panel(ctx, 16, 160, 302, 128, zone || drone || insideStorm(game) ? 'rgba(255, 90, 90, 0.6)' : undefined);
   ctx.textAlign = 'left';
   ctx.font = `600 10px ${FONT}`;
   ctx.fillStyle = CYAN;
@@ -162,7 +166,7 @@ function drawNavPanel(ctx, game) {
     ['GATE', `to ${game.sectors.find((s) => s.id === gate.body.to).name} · ${Math.round(gate.dist / 100)} km ${compass(gate.body)}`, GREEN],
     ['RIVAL', rivalLine(game), '#ff5ac8'],
     ['STORM', stormLine(game), insideStorm(game) ? RED : AMBER],
-    ['HAZARD', zone ? (zone.startsWith('squall') ? 'ION SQUALL — FUEL BLEEDING' : 'RADIATION — HULL BURNING') : ship.onReserve ? 'RESERVE THRUSTERS ONLY' : 'clear', zone || ship.onReserve ? RED : MUTED],
+    ['HAZARD', hazard, hazard === 'clear' ? MUTED : RED],
   ];
   rows.forEach(([label, value, color], i) => {
     ctx.textAlign = 'left';
@@ -220,9 +224,25 @@ function drawContracts(ctx, view, game, top) {
   });
 }
 
-function drawLogPanel(ctx, view, game) {
+/** True when the Magpie or an awake Lamprey drone is flying behind the log panel. */
+function actorBehindLog(view, game, viewBox) {
+  if (!viewBox) return false;
+  const rect = logRect(view);
+  const actors = game.sector.lampreys.filter((drone) => drone.state !== 'nest');
+  if (game.rival.state !== 'gone' && game.sectors[game.rival.sector] === game.sector) actors.push(game.rival);
+  return actors.some((actor) => {
+    const sx = ((actor.x - viewBox.x) / viewBox.w) * view.w;
+    const sy = ((actor.y - viewBox.y) / viewBox.h) * view.h;
+    return sx > rect.x - 30 && sx < rect.x + rect.w + 30 && sy > rect.y - 30 && sy < rect.y + rect.h + 30;
+  });
+}
+
+function drawLogPanel(ctx, view, game, faded) {
   const { x, y, w, h, lines } = logRect(view);
+  // The log steps back when a ship is behind it: nothing that hunts you hides under a panel.
+  ctx.globalAlpha = faded ? 0.16 : 1;
   panel(ctx, x, y, w, h);
+  ctx.globalAlpha = faded ? 0.5 : 1;
   ctx.textAlign = 'left';
   ctx.fillStyle = CYAN;
   ctx.font = `600 12px ${FONT}`;
@@ -234,6 +254,7 @@ function drawLogPanel(ctx, view, game) {
   ctx.textAlign = 'left';
   ctx.font = `12px ${FONT}`;
   drawLogRows(ctx, layoutLog(ctx, game.log, w - 72, lines), x + 12, y + 48, 18);
+  ctx.globalAlpha = 1;
 }
 
 function contextHint(game) {
@@ -250,15 +271,16 @@ function drawFindBanner(ctx, view, game) {
   const find = game.lastFind;
   if (!find || game.elapsed - find.at > FIND_BANNER_SECONDS) return;
   const fade = Math.min(1, (FIND_BANNER_SECONDS - (game.elapsed - find.at)) / 0.6);
-  const w = Math.min(560, view.w - 32);
+  const w = view.w >= NARROW_WIDTH ? Math.min(430, view.w - 590) : Math.min(560, view.w - 32);
   const x = view.w / 2 - w / 2;
-  const y = view.w >= NARROW_WIDTH ? Math.max(120, view.h * 0.2) : 392;
+  // Centre-top, under the storm clock and the toast line: clear of NAV and the minimap.
+  const y = view.w >= NARROW_WIDTH ? 116 : 392;
   ctx.globalAlpha = fade;
   panel(ctx, x, y, w, 64, AMBER, 'rgba(30, 20, 4, 0.9)');
   ctx.textAlign = 'center';
   ctx.fillStyle = AMBER;
-  ctx.font = `700 18px ${FONT}`;
-  ctx.fillText(`DISCOVERY — ${find.name.toUpperCase()}`, view.w / 2, y + 27);
+  ctx.font = `700 17px ${FONT}`;
+  ctx.fillText(`DISCOVERY — ${find.name.toUpperCase()}`, view.w / 2, y + 27, w - 20);
   ctx.fillStyle = INK;
   ctx.font = `600 13px ${FONT}`;
   ctx.fillText(`+${find.reward} cr${find.boon ? `   ·   ${find.boon}` : ''}`, view.w / 2, y + 49);
@@ -285,11 +307,12 @@ export function drawHud(ctx, view, game, ui, viewBox) {
   const map = wide ? { x: view.w - 252, y: 14, w: 236, h: 178 } : { x: view.w - 166, y: 14, w: 150, h: 122 };
   // Docked, the dock panel takes the right side: the minimap and contracts step aside.
   if (!game.docked || !wide) drawSectorChart(ctx, map, game, game.sectors.indexOf(game.sector), { title: true, viewBox });
-  drawNavPanel(ctx, game);
+  // Docked on a roomy screen, the refit board takes the NAV panel's place.
+  if (!game.docked || view.w < 1000 || view.h < 620) drawNavPanel(ctx, game);
   drawToast(ctx, view, game);
   if (game.docked) return;
   if (wide) drawContracts(ctx, view, game, map.y + map.h + 8);
-  drawLogPanel(ctx, view, game);
+  drawLogPanel(ctx, view, game, actorBehindLog(view, game, viewBox));
   const rects = hudButtonRects(view);
   const scanReady = game.scan.cooldown <= 0 && !game.scan.ping;
   button(ctx, rects.scan, scanReady ? 'SCAN' : `SCAN ${game.scan.cooldown.toFixed(0)}s`, 'SPACE', scanReady);

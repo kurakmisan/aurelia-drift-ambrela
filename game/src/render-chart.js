@@ -1,10 +1,11 @@
 // AURELIA DRIFT — the charts as the pilot sees them. One function draws a
 // single sector to scale inside any rectangle (the HUD minimap uses it for the
-// sector you are in); another lays all three sectors side by side with the
+// sector you are in); another lays all five sectors side by side with the
 // flight recorder's route on top (the C-key drift chart and the mission
 // summary's route replay).
 import { drawStormOnChart } from './render-storm.js';
 import { drawRivalOnChart } from './render-rival.js';
+import { drawLampreysOnChart } from './render-lamprey.js';
 import { routeLegs } from './flight-recorder.js';
 import { AMBER, CYAN, FONT, GREEN, INK, MUTED, RED, panel } from './render-kit.js';
 
@@ -125,6 +126,7 @@ export function drawSectorChart(ctx, rect, game, index, opts) {
     }
   }
   drawRivalOnChart(ctx, game, sector, toMap);
+  drawLampreysOnChart(ctx, sector, toMap);
   if (!opts.hideStorm) drawStormOnChart(ctx, game, sector, toMap);
   if (opts.route) drawRoute(ctx, game, index, toMap, opts.upTo ?? Infinity);
   if (opts.viewBox) {
@@ -149,7 +151,7 @@ export function drawSectorChart(ctx, rect, game, index, opts) {
   }
 }
 
-/** All three sectors in a row (stacked when narrow) with the recorded route. */
+/** All five sectors in a row (stacked when narrow) with the recorded route. */
 export function drawDriftChart(ctx, rect, game, opts) {
   const count = game.sectors.length;
   const across = rect.w >= 420;
@@ -164,7 +166,7 @@ export function drawDriftChart(ctx, rect, game, opts) {
 
 /** The key under a drift chart: what each mark on it means. */
 export function drawChartLegend(ctx, x, y) {
-  const items = [[AMBER, 'find'], [CYAN, 'station'], [GREEN, 'gate / route'], [RED, 'radiation belt'], ['#b08cff', 'ion squall']];
+  const items = [[AMBER, 'find'], [CYAN, 'station'], [GREEN, 'gate / route'], [RED, 'radiation belt'], ['#b08cff', 'ion squall'], ['#ff5ac8', 'the Magpie'], ['#8fae6a', 'Lamprey drone']];
   ctx.font = `11px ${FONT}`;
   ctx.textAlign = 'left';
   let cx = x;

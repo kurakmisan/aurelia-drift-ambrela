@@ -1,10 +1,11 @@
 // AURELIA DRIFT — sector builder. One seeded build turns a chart (see
 // sector-charts.js) into a live sector: its star, planets with craters, bands
 // and moons, stations, hidden anomalies, asteroid clusters, radiation belts,
-// ion squalls, jump gates, starfield and nebulae. Body positions are chart
+// ion squalls, jump gates, Lamprey drones, starfield and nebulae. Body positions are chart
 // anchors with a small seeded jitter, so the same seed always builds the same map.
 import { WORLD_HEIGHT, WORLD_WIDTH } from './config.js';
 import { SECTOR_CHARTS } from './sector-charts.js';
+import { createLampreys } from './lampreys.js';
 
 function jitter(random, amount) {
   return random.range(-amount, amount);
@@ -142,13 +143,14 @@ export function createSector(random, chart) {
     belts: chart.belts.map((belt) => ({ ...belt, kind: 'belt' })),
     squalls: chart.squalls.map((squall) => ({ ...squall, kind: 'squall' })),
     gates: chart.gates.map((gate) => ({ ...gate, radius: 60 })),
+    lampreys: createLampreys(chart),
     starfield: makeStarfield(random),
     nebulae: makeNebulae(random, chart.nebulae),
     visited: false,
   };
 }
 
-/** All three sectors, built in chart order from one seeded stream. */
+/** All five sectors, built in chart order from one seeded stream. */
 export function createSectors(random) {
   return SECTOR_CHARTS.map((chart) => createSector(random, chart));
 }

@@ -1,6 +1,6 @@
 // AURELIA DRIFT — the flight recorder. It samples where the skiff is twice a
 // second and marks each find, dock and jump, so the mission summary can replay
-// the whole route on the three sector charts and plot credits against time.
+// the whole route on the five sector charts and plot credits against time.
 import { RECORDER_INTERVAL, RECORDER_MAX_SAMPLES } from './config.js';
 
 export function createRecorder() {

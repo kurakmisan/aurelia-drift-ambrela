@@ -4,6 +4,8 @@ import { CONTRACTS } from './contracts.js';
 import { MEDALS } from './medals.js';
 import { MODES, findMode } from './modes.js';
 import { drawSkiff } from './render-skiff.js';
+import { drawMagpieIcon } from './render-rival.js';
+import { drawLampreyIcon } from './render-lamprey.js';
 import { drawChartLegend, drawDriftChart } from './render-chart.js';
 import { AMBER, CYAN, FONT, INK, MUTED, VERMILION, panel } from './render-kit.js';
 import { chartTotals } from './sector-charts.js';
@@ -45,11 +47,27 @@ export function drawTitle(ctx, view, game, ui, drawPlanet) {
   ctx.globalAlpha = 1;
   const kestrel = game.sector.planets.find((p) => p.id === 'kestrel');
   if (kestrel && view.w >= 900) drawPlanet(kestrel, view.w - 30, 20);
-  ctx.save();
-  ctx.translate(((time * 46 + 300) % (view.w + 260)) - 130, 352 + Math.sin(time * 0.8) * 8);
-  ctx.rotate(0.06);
-  drawSkiff(ctx, { thrusting: true, onReserve: false, burnFlash: 0 }, ['tanks', 'array'], time, 1.5);
-  ctx.restore();
+  // The cast flies past in a line: a Lamprey drone after the Magpie, the Magpie after you.
+  const leadX = ((time * 46 + 640) % (view.w + 760)) - 130;
+  const cast = [
+    { dx: 0, label: 'YOU · SURVEY SKIFF', color: CYAN, draw: () => drawSkiff(ctx, { thrusting: true, onReserve: false, burnFlash: 0 }, ['tanks', 'array'], time, 1.1) },
+    { dx: -250, label: 'RIVAL · THE MAGPIE', color: '#ff5ac8', draw: () => drawMagpieIcon(ctx, time, 1.05) },
+    { dx: -470, label: 'LAMPREY DRONE', color: '#ff7a7a', draw: () => drawLampreyIcon(ctx, time, 1.5) },
+  ];
+  // On a tall window they cross the clear band under the launch prompt.
+  const castY = view.h >= 600 ? view.h - 70 : 352;
+  cast.forEach((actor, i) => {
+    const ay = castY + Math.sin(time * 0.8 + i * 1.3) * 5;
+    ctx.save();
+    ctx.translate(leadX + actor.dx, ay);
+    ctx.rotate(0.06);
+    actor.draw();
+    ctx.restore();
+    ctx.textAlign = 'center';
+    ctx.font = `700 11px ${FONT}`;
+    ctx.fillStyle = actor.color;
+    ctx.fillText(actor.label, leadX + actor.dx, ay + 34);
+  });
 
   const mid = view.w / 2;
   // A dark plate keeps the counts and controls readable over the planet's rings.
@@ -66,7 +84,7 @@ export function drawTitle(ctx, view, game, ui, drawPlanet) {
   ctx.fillRect(mid - 130, 198, 260, 2);
   ctx.fillStyle = MUTED;
   ctx.font = `15px ${FONT}`;
-  ctx.fillText('Out-survey the rival Magpie across five sectors — and stay west of the storm front.', mid, 232);
+  ctx.fillText('Out-survey the rival Magpie, shake off the Lamprey drones — and stay west of the storm front.', mid, 232, view.w - 24);
   ctx.fillStyle = AMBER;
   ctx.font = `600 12px ${FONT}`;
   ctx.fillText(depthLine(), mid, 258);
@@ -123,7 +141,7 @@ export function drawPaused(ctx, view) {
   ctx.fillText('Press P or click to keep flying  ·  R restarts the run', view.w / 2, view.h / 2 + 28);
 }
 
-/** The C-key drift chart: all three sectors with the route flown so far. Flight holds while it is open. */
+/** The C-key drift chart: all five sectors with the route flown so far. Flight holds while it is open. */
 export function drawChartScreen(ctx, view, game) {
   ctx.fillStyle = 'rgba(2, 5, 12, 0.8)';
   ctx.fillRect(0, 0, view.w, view.h);
@@ -134,7 +152,7 @@ export function drawChartScreen(ctx, view, game) {
   ctx.textAlign = 'center';
   ctx.fillStyle = CYAN;
   ctx.font = `700 20px ${FONT}`;
-  ctx.fillText('DRIFT CHART — THREE SECTORS, SIX GATES', view.w / 2, y - 22);
+  ctx.fillText(`DRIFT CHART — ${chartTotals().sectors} SECTORS, ${chartTotals().gates} JUMP GATES`, view.w / 2, y - 22);
   drawDriftChart(ctx, { x, y, w, h }, game, {});
   drawChartLegend(ctx, x, y + h + 24);
   ctx.textAlign = 'right';

@@ -12,8 +12,8 @@ export const MEDALS = [
   { id: 'deep', name: 'Deep Diver', text: 'Dock at Lantern Hold', test: (g) => (g.counters['dock:lantern-hold'] ?? 0) > 0 },
   { id: 'clean', name: 'Clean Hull', text: '2+ jumps, file hull above 90%', test: (g) => g.jumps >= 2 && g.ship.hull / g.ship.stats.hullMax >= 0.9 },
   { id: 'jammer', name: 'Static', text: 'Jam the Magpie 3 times', test: (g) => g.rival.jams >= 3 },
-  { id: 'outpaced', name: 'First to the Find', text: '8+ finds, more than the Magpie', test: (g) => g.discoveries >= 8 && g.discoveries > g.rival.claims },
-  { id: 'home', name: 'Home Before the Storm', text: 'File the log', test: (g) => g.endReason === 'filed' },
+  { id: 'outpaced', name: 'First Finder', text: '8+ finds, beat the Magpie', test: (g) => g.discoveries >= 8 && g.discoveries > g.rival.claims },
+  { id: 'home', name: 'Home Safe', text: 'File the log', test: (g) => g.endReason === 'filed' },
 ];
 
 /** Ids of the medals this finished run earned, in list order. */

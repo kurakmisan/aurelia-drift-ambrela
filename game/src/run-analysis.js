@@ -37,6 +37,7 @@ function lossLines(game) {
   if (strikes >= 1 || belts >= 1) lines.push({ tone: 'warn', text: `Hull lost: ${Math.round(strikes)} to strikes and star heat, ${Math.round(belts)} to radiation belts.` });
   if (game.losses.storm >= 1 && game.endReason !== 'lost') lines.push({ tone: 'warn', text: `The storm front burned ${Math.round(game.losses.storm)} hull. The wall sweeps east to west: work the far side first.` });
   if (squalls >= 1) lines.push({ tone: 'warn', text: `Ion squalls bled ${Math.round(squalls)} fuel. They drift: check the chart (C) before crossing.` });
+  if (game.losses.lampreys >= 1) lines.push({ tone: 'warn', text: `Lamprey drones drank ${Math.round(game.losses.lampreys)} fuel. A scan ping shakes one off and stuns the rest.` });
   if (game.ship.ore > 0) lines.push({ tone: 'bad', text: `${game.ship.ore} ore unsold in the hold — worth up to ${game.ship.ore * 20} cr at Lantern Hold.` });
   return lines;
 }
@@ -57,7 +58,7 @@ function workLines(game) {
 function rivalDebrief(game) {
   const { claims, jams } = game.rival;
   if (game.discoveries > claims) return { tone: 'good', text: `You out-surveyed the Magpie ${game.discoveries} finds to ${claims}, jamming her ${jams === 1 ? 'once' : `${jams} times`}.` };
-  return { tone: 'warn', text: `The Magpie claimed ${claims} signals to your ${game.discoveries}. A scan ping that reaches her jams her for 15 s.` };
+  return { tone: 'warn', text: `The Magpie claimed ${claims} ${claims === 1 ? 'signal' : 'signals'} to your ${game.discoveries}. A scan ping that reaches her jams her for 15 s.` };
 }
 
 /** The debrief of a finished run: [{ tone: 'good' | 'info' | 'warn' | 'bad', text }]. */

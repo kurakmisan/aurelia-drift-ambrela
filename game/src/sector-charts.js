@@ -77,7 +77,8 @@ const COBALT_SHOALS = {
     { id: 'lifeboat', glyph: 'wreck', boon: 'hull', name: 'Lifeboat Nine', x: 1000, y: 500, flavor: 'Empty, with plating to spare.' },
     { id: 'whisper', glyph: 'void', boon: 'time', name: 'Whisper Gap', x: 3200, y: 600, flavor: 'A quiet patch in the solar wind.' },
   ],
-  clusters: [[2200, 1200], [3500, 1900], [1300, 2400]],
+  // The second field sits north-east of Glasswater Dock: its Lamprey watches that approach.
+  clusters: [[2200, 1200], [3250, 2590], [1300, 2400]],
   belts: [
     { id: 'blue-belt', name: 'Blue Belt', x: 2700, y: 2450, radius: 300 },
     { id: 'halvard-belt', name: 'Halvard Belt', x: 3350, y: 1250, radius: 260 },
