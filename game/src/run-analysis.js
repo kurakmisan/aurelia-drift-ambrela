@@ -1,0 +1,58 @@
+// AURELIA DRIFT — the debrief. When a run ends, this reads the finished game's
+// own numbers and says, in plain lines, why it ended the way it did and what
+// was left on the table: sectors never entered, anomalies still hidden, ore
+// still in the hold, hull lost to rocks and belts, fuel lost to squalls,
+// contracts left open. Each line carries a tone the summary colours by.
+import { CONTRACTS, findContract } from './contracts.js';
+import { UPGRADES } from './upgrades.js';
+
+function endLine(game) {
+  if (game.endReason === 'lost') {
+    const { strikes, belts } = game.losses;
+    const worst = belts > strikes ? `radiation belts took ${Math.round(belts)} hull` : `rocks, planets and the star took ${Math.round(strikes)} hull`;
+    return { tone: 'bad', text: `Skiff lost: ${worst}. Repair at any station (15 cr a plate) or fit Ablative Plating.` };
+  }
+  if (game.endReason === 'filed') {
+    const spare = Number.isFinite(game.timeLeft) ? `${Math.round(game.timeLeft)} s of clock unused` : 'no storm to beat';
+    return { tone: 'good', text: `Filed by choice with ${spare}.` };
+  }
+  return { tone: 'warn', text: 'The storm ended the run in open space. Filing the log at Port Aurelia earns the Home medal.' };
+}
+
+function sectorLines(game) {
+  const lines = [];
+  for (const sector of game.sectors) {
+    const hidden = sector.anomalies.filter((a) => !a.discovered).length;
+    if (!sector.visited) lines.push({ tone: 'warn', text: `${sector.name} never entered: 8 anomalies and its contract board untouched. Take a jump gate.` });
+    else if (hidden > 0) lines.push({ tone: 'info', text: `${sector.name}: ${hidden} of 8 anomalies still hidden. Relay stations and beacons mark the next one.` });
+    else lines.push({ tone: 'good', text: `${sector.name}: fully surveyed, 8 of 8.` });
+  }
+  return lines;
+}
+
+function lossLines(game) {
+  const lines = [];
+  const { strikes, belts, squalls } = game.losses;
+  if (strikes >= 1 || belts >= 1) lines.push({ tone: 'warn', text: `Hull lost: ${Math.round(strikes)} to strikes and star heat, ${Math.round(belts)} to radiation belts.` });
+  if (squalls >= 1) lines.push({ tone: 'warn', text: `Ion squalls bled ${Math.round(squalls)} fuel. They drift: check the chart (C) before crossing.` });
+  if (game.ship.ore > 0) lines.push({ tone: 'bad', text: `${game.ship.ore} ore unsold in the hold — worth up to ${game.ship.ore * 20} cr at Lantern Hold.` });
+  return lines;
+}
+
+function workLines(game) {
+  const lines = [];
+  for (const active of game.contracts.active) {
+    const contract = findContract(active.id);
+    lines.push({ tone: 'warn', text: `Contract left open: ${contract.title} (${contract.reward} cr). ${contract.text}` });
+  }
+  const unsigned = CONTRACTS.length - game.contracts.done.length - game.contracts.active.length;
+  if (unsigned > 0) lines.push({ tone: 'info', text: `${unsigned} contracts never signed. Every station posts its own board.` });
+  const cheapest = UPGRADES.filter((u) => !game.upgrades.includes(u.id)).sort((a, b) => a.cost - b.cost)[0];
+  if (cheapest && game.credits >= cheapest.cost) lines.push({ tone: 'info', text: `${game.credits} cr banked unspent: ${cheapest.name} (${cheapest.cost} cr) was affordable.` });
+  return lines;
+}
+
+/** The debrief of a finished run: [{ tone: 'good' | 'info' | 'warn' | 'bad', text }]. */
+export function analyseRun(game) {
+  return [endLine(game), ...lossLines(game), ...sectorLines(game), ...workLines(game)];
+}
