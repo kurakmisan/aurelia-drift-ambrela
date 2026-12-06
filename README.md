@@ -135,10 +135,10 @@ cover is a standard Storm Run (`?seed=7&mode=storm&debug=1`) at 1280×800,
 flown as a working run, not a posed one: the skiff signs First Light and
 Gate Shakedown at Port Aurelia, surveys the north of Vermilion Reach, jumps
 to Cobalt Shoals, refuels at Glasswater Dock, signs Yard Trials, Ice Haul
-and Moon Watch, fits four upgrades, mines the ringed moon Pell beside the
+and Moon Watch, fits four upgrades, mines the ringed planet Pell beside the
 yard and sells the ore. It then waits on the clamps, casts off late in the
 run and lets the Lamprey drone from the asteroid field to the north-east
-latch on. As the Magpie leaves the yard ahead of the storm, one scan ping
+latch on. As the Magpie comes in to the yard ahead of the storm, one scan ping
 jams her and shakes the drone off, with the storm front on screen. The
 cover is the game canvas read in that frame. Because the keys are pressed
 in real time, a press can land late: the tool checks the frame (Magpie
@@ -150,7 +150,7 @@ skiff also waits off Glasswater Dock and jams the Magpie three times as she
 hauls her finds in, then flies all five sectors and files the log.
 
 Both opponents steer: the Magpie and the Lamprey drones fly round the star,
-planets, rocks and radiation belts, and the Magpie only takes work that is
+planets and rocks (the Magpie round radiation belts too), and the Magpie only takes work that is
 still clear of the storm front. Players who ask their system for reduced
 motion get steady prompts and a storm wall that does not ripple.
 
