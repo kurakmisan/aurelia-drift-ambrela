@@ -55,7 +55,7 @@ export function drawTitle(ctx, view, game, ui, drawPlanet) {
     { dx: -470, label: 'LAMPREY DRONE', color: '#ff7a7a', draw: () => drawLampreyIcon(ctx, time, 1.5) },
   ];
   // On a tall window they cross the clear band under the launch prompt.
-  const castY = view.h >= 600 ? view.h - 70 : 352;
+  const castY = view.h >= 600 ? view.h - 88 : 352;
   cast.forEach((actor, i) => {
     const ay = castY + (REDUCED_MOTION ? 0 : Math.sin(time * 0.8 + i * 1.3) * 5);
     ctx.save();
@@ -66,7 +66,7 @@ export function drawTitle(ctx, view, game, ui, drawPlanet) {
     ctx.textAlign = 'center';
     ctx.font = `700 11px ${FONT}`;
     ctx.fillStyle = actor.color;
-    ctx.fillText(actor.label, leadX + actor.dx, ay + 34);
+    ctx.fillText(actor.label, leadX + actor.dx, castY + 40);
   });
 
   const mid = view.w / 2;

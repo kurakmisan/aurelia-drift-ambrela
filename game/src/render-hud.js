@@ -328,8 +328,7 @@ function drawDockedCorner(ctx, view, game, ui, viewBox) {
   const y = view.h - 16 - h;
   // Solid ground under both: the world behind must not read through them beside the dock panel.
   ctx.fillStyle = 'rgba(5, 10, 22, 0.94)';
-  ctx.fillRect(dock.x, y, dock.w - mapW - 8, h);
-  ctx.fillRect(dock.x + dock.w - mapW, y, mapW, h);
+  ctx.fillRect(dock.x, y, dock.w, view.h - y);
   drawSectorChart(ctx, { x: dock.x + dock.w - mapW, y, w: mapW, h }, game, game.sectors.indexOf(game.sector), { title: true, viewBox });
   drawContracts(ctx, view, game, y, { x: dock.x, w: dock.w - mapW - 8, maxH: h });
 }

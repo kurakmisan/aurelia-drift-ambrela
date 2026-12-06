@@ -146,7 +146,8 @@ jammed, drone stunned, storm front in view, at least 3 finds, 3 upgrades
 and 2 contracts done), keeps it only if all hold, and flies the run again
 otherwise. The other three frames are one Long Haul
 (`?seed=7&mode=haul&debug=1`, 1024×640 at 1.25× pixel density) in which the
-skiff also shadows the Magpie and jams her in the sectors they share.
+skiff also waits off Glasswater Dock and jams the Magpie three times as she
+hauls her finds in, then flies all five sectors and files the log.
 
 Both opponents steer: the Magpie and the Lamprey drones fly round the star,
 planets, rocks and radiation belts, and the Magpie only takes work that is
